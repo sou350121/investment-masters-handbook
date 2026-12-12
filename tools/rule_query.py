@@ -12,6 +12,10 @@ Usage:
     python rule_query.py --when "估值" --then "买入"
 """
 
+if __package__:
+    from .query_text import search_text
+else:
+    from query_text import search_text
 import argparse
 import json
 import os
@@ -38,24 +42,15 @@ SCENARIO_KEYWORDS = {
 }
 
 # 投资者 ID 到中文名的映射
-INVESTOR_NAMES = {
-    "warren_buffett": "巴菲特",
-    "charlie_munger": "芒格",
-    "peter_lynch": "林奇",
-    "seth_klarman": "卡拉曼",
-    "ray_dalio": "达利奥",
-    "stanley_druckenmiller": "德鲁肯米勒",
-    "george_soros": "索罗斯",
-    "howard_marks": "马克斯",
-    "michael_burry": "伯里",
-    "james_simons": "西蒙斯",
-    "ed_thorp": "索普",
-    "cliff_asness": "阿斯内斯",
-    "carl_icahn": "伊坎",
-    "qiu_guolu": "邱国鹭",
-    "feng_liu": "冯柳",
-    "greg_abel": "阿贝尔",
-}
+def _names():
+    from pathlib import Path
+    import yaml
+    idx = yaml.safe_load((Path(RULES_FILE).parent / "investor_index.yaml").read_text(encoding="utf8"))
+    names = {r["id"]: r["chinese_name"] for r in idx["investors"]}
+    return names
+
+
+INVESTOR_NAMES = _names()
 
 
 def load_rules() -> List[Dict[str, Any]]:
@@ -82,12 +77,12 @@ def filter_by_investor(rules: List[Dict], investor: str) -> List[Dict]:
 
 def filter_by_keyword(rules: List[Dict], keyword: str) -> List[Dict]:
     """按关键词过滤（搜索 when/then/because 字段）"""
-    keyword_lower = keyword.lower()
+    keyword_lower = search_text(keyword).lower()
     results = []
     for r in rules:
-        when = r.get("when", "").lower()
-        then = r.get("then", "").lower()
-        because = (r.get("because") or "").lower()
+        when = search_text(r.get("when")).lower()
+        then = search_text(r.get("then")).lower()
+        because = search_text(r.get("because")).lower()
         
         if keyword_lower in when or keyword_lower in then or keyword_lower in because:
             results.append(r)
@@ -97,13 +92,13 @@ def filter_by_keyword(rules: List[Dict], keyword: str) -> List[Dict]:
 
 def filter_by_scenario(rules: List[Dict], scenario: str) -> List[Dict]:
     """按场景过滤（使用预定义的关键词映射）"""
-    keywords = SCENARIO_KEYWORDS.get(scenario, [scenario])
+    keywords = SCENARIO_KEYWORDS.get(search_text(scenario), [search_text(scenario)])
     
     results = []
     for r in rules:
-        when = r.get("when", "").lower()
-        then = r.get("then", "").lower()
-        because = (r.get("because") or "").lower()
+        when = search_text(r.get("when")).lower()
+        then = search_text(r.get("then")).lower()
+        because = search_text(r.get("because")).lower()
         combined = f"{when} {then} {because}"
         
         if any(kw.lower() in combined for kw in keywords):
@@ -117,10 +112,10 @@ def filter_by_when_then(rules: List[Dict], when: str = None, then: str = None) -
     results = rules
     
     if when:
-        results = [r for r in results if when.lower() in r.get("when", "").lower()]
+        results = [r for r in results if search_text(when).lower() in search_text(r.get("when")).lower()]
     
     if then:
-        results = [r for r in results if then.lower() in r.get("then", "").lower()]
+        results = [r for r in results if search_text(then).lower() in search_text(r.get("then")).lower()]
     
     return results
 
@@ -140,6 +135,10 @@ def format_rule(rule: Dict) -> str:
     if because:
         lines.append(f"│  WHY  {because}")
     
+    if "evidence_level" in rule:
+        lines.append(f"│  核查 {rule['source_file']}:{rule['source_line']} · {rule['evidence_level']}")
+        lines.append(f"│  边界 {rule['challenge']}")
+        lines.append(f"│  背景 {rule['reading_url']}")
     lines.append(f"└─ [{rule.get('kind', 'other')}] {rule.get('rule_id', 'N/A')}")
     
     return "\n".join(lines)
@@ -245,33 +244,37 @@ def main():
         parser.print_help()
         return
     
+    def report(message=""):
+        if args.format != "json":
+            print(message)
+
     # 加载规则
     rules = load_rules()
-    print(f"已加载 {len(rules)} 条规则\n")
+    report(f"已加载 {len(rules)} 条规则\n")
     
     # 应用过滤器
     if args.scenario:
         rules = filter_by_scenario(rules, args.scenario)
-        print(f"场景 '{args.scenario}' 过滤后: {len(rules)} 条")
+        report(f"场景 '{args.scenario}' 过滤后: {len(rules)} 条")
     
     if args.investor:
         rules = filter_by_investor(rules, args.investor)
-        print(f"投资者 '{args.investor}' 过滤后: {len(rules)} 条")
+        report(f"投资者 '{args.investor}' 过滤后: {len(rules)} 条")
     
     if args.keyword:
         rules = filter_by_keyword(rules, args.keyword)
-        print(f"关键词 '{args.keyword}' 过滤后: {len(rules)} 条")
+        report(f"关键词 '{args.keyword}' 过滤后: {len(rules)} 条")
     
     if args.when or args.then:
         rules = filter_by_when_then(rules, args.when, args.then)
-        print(f"条件过滤后: {len(rules)} 条")
+        report(f"条件过滤后: {len(rules)} 条")
     
     # 限制数量
     if len(rules) > args.limit:
         rules = rules[:args.limit]
-        print(f"限制显示前 {args.limit} 条")
+        report(f"限制显示前 {args.limit} 条")
     
-    print()
+    report()
     
     # 输出结果
     if args.format == "json":
@@ -282,5 +285,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
-

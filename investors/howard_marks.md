@@ -38,6 +38,9 @@ related_investors:
 
 # Howard Marks 投资框架：周期意识与风险平衡
 
+> **投资方法 · 阅读边界**　[Marks · Gimme Credit](https://www.oaktreecapital.com/insights/memo/gimme-credit)
+> 窄利差要和债券质量一起看。先把评级、期限、违约损失调到可比口径，再判断补偿是否足够。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "我们也许不知道我们要去哪，但我们应该知道我们现在在哪。" —— 霍华德·马克斯
 
 ## 📋 马克斯决策工具箱 (The Cycle & Thinking Toolkit)

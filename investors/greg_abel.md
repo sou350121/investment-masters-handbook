@@ -32,6 +32,9 @@ related_investors:
 
 # Greg Abel 投资框架
 
+> **经营与机构案例 · 阅读边界**　[伯克希尔 2025 年报](https://www.berkshirehathaway.com/2025ar/2025ar.pdf)
+> 先核对能源业务的资本开支和监管条款，再核对融资成本。接班事实与个人持仓规则是两类证据。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 ## QUICK_FACTS
 - **公司**：Berkshire Hathaway Energy（BHE）
 - **角色**：Berkshire Hathaway 副董事长（非保险业务），CEO 继任者
@@ -391,17 +394,21 @@ IF 再投資空間大 AND 能持續部署資本
 ```
 IF 公用事業
    THEN 用受管制回報率法
-   合理估值 = Rate Base × 允許回報率
+   年允許回報額 = Rate Base × 允許回報率
+   BECAUSE 這是年度回報額，估值還要考慮資本支出、融資和現金流時點
 
 IF 資本密集型
    THEN 用長週期 DCF（20-30 年）
-   貼現率 7-9%（公用事業較低風險）
+   對折現率和再投資需求做敏感度分析
+   BECAUSE 長期資產的折現率與監管回收期會改變估值
 
 IF 公用事業 P/E > 20x
-   THEN 可能高估（除非有顯著增長）
+   THEN 作為偏高估值的待核示例，先核對增長和資本成本
+   BECAUSE 同業增長與利率不同，20 倍不是通用上限
 
 IF 公用事業 P/E < 12x
-   THEN 可能低估（除非有監管風險）
+   THEN 排查監管風險、負債與應有資本支出
+   BECAUSE 低倍數可能來自盈利高點或回報受限，12 倍只是情境假設
 ```
 
 ### 不投资规则
@@ -469,3 +476,5 @@ IF 核能
 - 分析 Berkshire 非保险业务（BNSF 铁路、制造业）在 Greg 领导下的表现
 - 补充受管制公用事业估值详细模板
 
+
+[监管回报口径 · 加州公用事业委员会，第 114 页](https://www.cpuc.ca.gov/-/media/cpuc-website/divisions/energy-division/documents/electric-costs/sb-695-reports/2023-sb-695-report_final.pdf#page=114)

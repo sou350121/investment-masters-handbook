@@ -500,6 +500,6 @@ NPS: 65.5
 
 ## 📚 相關文件
 
-- **代碼**: [`services/feedback_system.py`](file:///d:/Project_dev/investment-masters-handbook/services/feedback_system.py)
-- **API 集成**: [`services/rag_service.py`](file:///d:/Project_dev/investment-masters-handbook/services/rag_service.py#L1370-L1460)
-- **多 Agent 系統**: [`agents/multi_agent_system.py`](file:///d:/Project_dev/investment-masters-handbook/agents/multi_agent_system.py)
+- **代碼**: [`services/feedback_system.py`](../services/feedback_system.py)
+- **API 集成**: [`services/rag_service.py`](../services/rag_service.py)
+- **多 Agent 系統**: [`agents/multi_agent_system.py`](../agents/multi_agent_system.py)

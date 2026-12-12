@@ -37,6 +37,9 @@ related_investors:
 
 # Stanley Druckenmiller 投资框架：流动性、美联储与集中博弈
 
+> **投资方法 · 阅读边界**　[Goldman Sachs 对话实录](https://www.goldmansachs.com/pdfs/insights/goldman-sachs-talks/stanley-druckenmiller-f/transcript.pdf#page=5)
+> 逐段核对谈话所指的市场时点。把政策预期和实际融资条件分列，不能从某次仓位推断长期风险预算。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "盈利不移动大市，是美联储移动了大市……关注中央银行。" —— 斯坦利·德鲁肯米勒
 
 ## 📋 德鲁肯米勒宏观工具箱 (The Macro Toolkit)

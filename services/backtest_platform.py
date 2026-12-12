@@ -64,7 +64,8 @@ class BacktestResult:
     
     # 詳細數據
     equity_curve: pd.Series  # 權益曲線
-    trades: pd.DataFrame  # 交易記錄
+    trades: pd.DataFrame  # completed trades only
+    fills: Optional[pd.DataFrame] = None
     
     def to_dict(self) -> Dict[str, Any]:
         """轉換為字典"""
@@ -197,6 +198,8 @@ class RiskManager:
         if "position_size" in multipliers:
             self.max_position_size *= multipliers["position_size"]
         
+        if "max_invest" in absolute:
+            self.max_position_size = min(self.max_position_size, float(absolute["max_invest"]))
         # 應用絕對限制
         if "max_drawdown" in absolute:
             self.max_drawdown_limit = absolute["max_drawdown"]
@@ -289,61 +292,85 @@ class BacktestEngine:
             if col not in data.columns:
                 raise ValueError(f"數據必須包含 {col} 列")
         
-        # 設置策略數據
-        strategy.set_data(data)
+        # Signals see a prefix only. Fill at next open unless same-close is explicit.
+        if len(data) < 2 or data.index.has_duplicates or not data.index.is_monotonic_increasing:
+            raise ValueError("At least two ordered, distinct bars are required")
+        bars = data[required_columns].astype(float).to_numpy()
+        if not np.isfinite(bars).all() or (bars <= 0).any():
+            raise ValueError("Prices must be finite and positive")
+        cfg = self.config
+        if not (np.isfinite(cfg.initial_cash) and cfg.initial_cash > 0 and 0 <= cfg.commission < 1):
+            raise ValueError("Invalid capital or commission")
+        if cfg.margin != 1 or not cfg.exclusive_orders:
+            raise ValueError("This engine supports unlevered, exclusive positions only")
+        cash, units, basis, entry_price = cfg.initial_cash, 0., 0., 0.
+        equity_curve, trades, fills = [], [], []
+        strategy.position, strategy.equity = 0., cash
+        strategy.set_data(data.iloc[:1].copy())
         strategy.init()
-        
-        # 初始化回測變量
-        n = len(data)
-        equity_curve = [self.config.initial_cash]
-        trades = []
-        
-        position = 0  # 當前倉位
-        entry_price = 0.0  # 入場價格
-        
-        if verbose:
-            print(f"🚀 開始回測... (共 {n} 根 K 線)")
-        
-        # 迭代每根 K 線
-        for i in range(1, n):
-            current_price = data["Close"].iloc[i]
-            
-            # 更新策略
-            strategy.next()
-            
-            # 檢查止損止盈
-            if position > 0:
-                if self.risk_manager.check_stop_loss(entry_price, current_price):
-                    # 止損平倉
-                    pnl = (current_price - entry_price) / entry_price * 100
-                    trades.append({
-                        "type": "sell",
-                        "price": current_price,
-                        "pnl": pnl,
-                        "index": i
-                    })
-                    position = 0
-                elif self.risk_manager.check_take_profit(entry_price, current_price):
-                    # 止盈平倉
-                    pnl = (current_price - entry_price) / entry_price * 100
-                    trades.append({
-                        "type": "sell",
-                        "price": current_price,
-                        "pnl": pnl,
-                        "index": i
-                    })
-                    position = 0
-            
-            # 更新權益
-            if position > 0:
-                equity = self.config.initial_cash * (1 + position * (current_price - entry_price) / entry_price)
+        pending = None
+        target = 0.
+
+        def execute(weight, price, i):
+            nonlocal cash, units, basis, entry_price, target
+            # A target change adjusts units once. Unchanged signals hold units.
+            if weight == target:
+                return
+            nav = cash + units * price
+            delta = weight * nav - units * price
+            if delta > 0:
+                gross = min(delta, cash / (1 + cfg.commission))
+                qty = gross / price
+                fee = gross * cfg.commission
+                entry_price = (entry_price * units + gross) / (units + qty)
+                basis += gross + fee
+                units += qty
+                cash = max(0., cash - gross - fee)
+                side = "buy"
+            elif delta < 0:
+                qty = units if not weight else min(units, -delta / price)
+                gross = qty * price
+                fee = gross * cfg.commission
+                cost = basis * qty / units
+                cash += gross - fee
+                units -= qty
+                basis -= cost
+                trades.append(dict(type="sell", index=i, price=price, quantity=qty,
+                                   pnl=(gross - fee - cost) / cost * 100))
+                if not units:
+                    entry_price = basis = 0.
+                side = "sell"
             else:
-                equity = self.config.initial_cash
-            
-            equity_curve.append(equity)
-        
-        # 計算績效指標
+                target = weight
+                return
+            target = weight
+            fills.append(dict(index=i, date=data.index[i], side=side, price=price,
+                              quantity=qty, fee=fee, cash=cash))
+
+        for i, (opening, _, _, close) in enumerate(bars):
+            if pending is not None:
+                execute(pending, opening, i)
+                pending = None
+            strategy.set_data(data.iloc[:i + 1])
+            strategy.position = target
+            strategy.equity = cash + units * close
+            strategy.next()
+            weight = float(strategy.position)
+            if not 0 <= weight <= 1:
+                raise ValueError("Expected a long-only target fraction in [0,1]")
+            weight = min(weight, self.risk_manager.max_position_size)
+            if units and (self.risk_manager.check_stop_loss(entry_price, close)
+                          or self.risk_manager.check_take_profit(entry_price, close)):
+                weight = 0.
+            if cfg.trade_on_close:
+                execute(weight, close, i)
+            else:
+                pending = weight
+            strategy.position = target
+            strategy.equity = cash + units * close
+            equity_curve.append(strategy.equity)
         results = self._calculate_metrics(data, equity_curve, trades)
+        results.fills = pd.DataFrame(fills, columns=["index", "date", "side", "price", "quantity", "fee", "cash"])
         self.results = results
         
         if verbose:
@@ -358,7 +385,7 @@ class BacktestEngine:
         trades: List[Dict[str, Any]]
     ) -> BacktestResult:
         """計算績效指標"""
-        equity_series = pd.Series(equity_curve)
+        equity_series = pd.Series(equity_curve, index=data.index)
         
         # 基本統計
         start_date = data.index[0].strftime("%Y-%m-%d") if hasattr(data.index[0], "strftime") else str(data.index[0])
@@ -366,15 +393,15 @@ class BacktestEngine:
         duration_days = len(data)
         
         # 收益指標
-        return_total = (equity_series.iloc[-1] / equity_series.iloc[0] - 1) * 100
-        return_annual = return_total / duration_days * 252  # 年化 (假設 252 個交易日)
-        
+        return_total = (equity_series.iloc[-1] / self.config.initial_cash - 1) * 100
+        return_annual = ((1 + return_total / 100) ** (252 / (duration_days - 1)) - 1) * 100
+
         # 買入持有收益率
         buy_and_hold_return = (data["Close"].iloc[-1] / data["Close"].iloc[0] - 1) * 100
         
         # 風險指標
-        daily_returns = equity_series.pct_change().dropna()
-        volatility_annual = daily_returns.std() * np.sqrt(252) * 100
+        daily_returns = equity_series.pct_change(fill_method=None).dropna()
+        volatility_annual = daily_returns.std() * np.sqrt(252) * 100 if len(daily_returns) > 1 else 0.
         
         # 夏普比率 (假設無風險利率為 0)
         if daily_returns.std() > 0:
@@ -383,14 +410,11 @@ class BacktestEngine:
             sharpe_ratio = 0.0
         
         # 索提諾比率 (只考慮下行波動)
-        downside_returns = daily_returns[daily_returns < 0]
-        if len(downside_returns) > 0 and downside_returns.std() > 0:
-            sortino_ratio = (daily_returns.mean() * 252) / (downside_returns.std() * np.sqrt(252))
-        else:
-            sortino_ratio = 0.0
-        
+        downside = np.sqrt(np.mean(np.minimum(daily_returns.to_numpy(), 0.) ** 2))
+        sortino_ratio = daily_returns.mean() * np.sqrt(252) / downside if downside > 0 else 0.
+
         # 最大回撤
-        rolling_max = equity_series.cummax()
+        rolling_max = equity_series.cummax().clip(lower=self.config.initial_cash)
         drawdown = (equity_series - rolling_max) / rolling_max * 100
         max_drawdown = drawdown.min()
         avg_drawdown = drawdown.mean()
@@ -506,20 +530,17 @@ class SmaCrossStrategy(BaseStrategy):
         self.sma2 = None
     
     def init(self):
-        """初始化均線"""
+        if not 0 < self.n1 < self.n2:
+            raise ValueError("Require 0 < n1 < n2")
+
+    def next(self):
+        i = len(self.data) - 1
+        if i < self.n2:
+            return
         close = self.data["Close"]
         self.sma1 = close.rolling(self.n1).mean()
         self.sma2 = close.rolling(self.n2).mean()
-        
-        print(f"📊 初始化策略：SMA({self.n1}) 交叉 SMA({self.n2})")
-    
-    def next(self):
-        """交易邏輯"""
-        i = len(self.data) - 1
-        
-        if i < max(self.n1, self.n2):
-            return  # 數據不足
-        
+
         # 檢查交叉
         sma1_prev = self.sma1.iloc[i-1]
         sma1_curr = self.sma1.iloc[i]
@@ -528,19 +549,11 @@ class SmaCrossStrategy(BaseStrategy):
         
         # 金叉：快均線上穿慢均線
         if sma1_prev <= sma2_prev and sma1_curr > sma2_curr:
-            print(f"📈 [{i}] 金叉：買入信號")
-            # 這裡應該調用 backtesting.py 的 buy() 方法
-            # 為簡化示例，我們只打印信號
-        
-        # 死叉：快均線下穿慢均線
+            self.position = 1.
         elif sma1_prev >= sma2_prev and sma1_curr < sma2_curr:
-            print(f"📉 [{i}] 死叉：賣出信號")
-            # 這裡應該調用 backtesting.py 的 sell() 方法
+            self.position = 0.
 
 
-# ============================================
-# 使用示例
-# ============================================
 if __name__ == "__main__":
     print("\n🔄 輕量級回測平台 Toy Example\n")
     

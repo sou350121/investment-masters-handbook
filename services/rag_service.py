@@ -20,6 +20,7 @@ import ast
 PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
+from tools.query_text import search_text
 from tools.rag_core import (
     load_investor_documents,
     split_investor_documents,
@@ -70,7 +71,17 @@ VECTORSTORE_STATUS: Dict[str, Any] = {
     "last_error": None,
     "next_retry_in_s": None,
 }
-PERSIST_DIR = str(PROJECT_ROOT / "vectorstore")
+def _index_version(root):
+    # Changes to evidence must not silently reuse a previous set of citations.
+    digest = hashlib.sha256(b"research-source-v1")
+    for source in [root / "config" / "decision_rules.generated.json",
+                   *sorted((root / "investors").glob("*.md"))]:
+        digest.update(source.name.encode("utf8"))
+        digest.update(source.read_bytes().replace(b"\r\n", b"\n"))
+    return digest.hexdigest()[:20]
+
+
+PERSIST_DIR = str(PROJECT_ROOT / "vectorstore" / _index_version(PROJECT_ROOT))
 WEB_OUT_DIR = PROJECT_ROOT / "web" / "out"
 INDEX_PATH = PROJECT_ROOT / "config" / "investor_index.yaml"
 POLICY_PATH = PROJECT_ROOT / "config" / "policy_gate.yaml"
@@ -484,7 +495,7 @@ def _hash_input(obj: Any) -> str:
 
 
 def _match_scenarios(text: str) -> List[str]:
-    t = (text or "").strip()
+    t = search_text(text)
     t_low = t.lower()
 
     scenario_keywords = {
@@ -522,7 +533,7 @@ def _route_investors(text: str, top_k: int = 5) -> List[Dict[str, Any]]:
     investors = idx.get("investors", []) or []
     scenario_routing = idx.get("scenario_routing", {}) or {}
 
-    t = (text or "").strip()
+    t = search_text(text)
     t_low = t.lower()
 
     quick_lookup = (idx.get("quick_lookup", {}) or {}).get("by_question", {}) or {}
@@ -581,6 +592,13 @@ def _route_investors(text: str, top_k: int = 5) -> List[Dict[str, Any]]:
     def add(iid: str, delta: float, why: str):
         scores[iid] = scores.get(iid, 0.0) + delta
         reasons.setdefault(iid, []).append(why)
+
+    # Distinct research intents from decision_router.md. Generic "buy" and
+    # "expensive" should not displace a specific analytical question.
+    for intent, spec in idx.get("research_intents", {}).items():
+        if any(phrase in t for phrase in spec["terms"]):
+            for iid in spec["investors"]:
+                add(iid, 7.0, f"匹配研究问题「{intent}」")
 
     # Quick lookup exact phrases (from YAML)
     for q, ids in quick_lookup.items():
@@ -654,7 +672,7 @@ def _route_investors(text: str, top_k: int = 5) -> List[Dict[str, Any]]:
 
         # score if any field token appears in text
         matched = []
-        for token in set(fields):
+        for token in sorted(set(fields)):
             if not token:
                 continue
             token_low = token.lower()
@@ -665,7 +683,7 @@ def _route_investors(text: str, top_k: int = 5) -> List[Dict[str, Any]]:
 
     # Build output
     by_id = {inv.get("id"): inv for inv in investors if inv.get("id")}
-    ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
+    ranked = sorted(((i, v) for i, v in scores.items() if v > 0 and i in by_id), key=lambda kv: -kv[1])
     out: List[Dict[str, Any]] = []
     for iid, sc in ranked[: max(1, min(int(top_k or 5), 10))]:
         inv = by_id.get(iid) or {}
@@ -683,30 +701,7 @@ def _route_investors(text: str, top_k: int = 5) -> List[Dict[str, Any]]:
             }
         )
 
-    # Ensure we always return enough candidates for novices (fill with sensible defaults).
-    target_n = max(1, min(int(top_k or 5), 10))
-    defaults = ["warren_buffett", "charlie_munger", "howard_marks", "ray_dalio", "seth_klarman"]
-    existing = {x.get("investor_id") for x in out}
-    if len(out) < target_n:
-        for iid in defaults:
-            if len(out) >= target_n:
-                break
-            if iid in existing:
-                continue
-            inv = by_id.get(iid) or {}
-            out.append(
-                {
-                    "investor_id": iid,
-                    "chinese_name": inv.get("chinese_name") or iid,
-                    "full_name": inv.get("full_name") or iid,
-                    "nationality": inv.get("nationality"),
-                    "fund": inv.get("fund"),
-                    "intro_zh": inv.get("intro_zh"),
-                    "score": 0.0,
-                    "reasons": ["信息不足/关键词不明显，补齐通用组合（价值/周期/宏观/风控）"],
-                    "matched_scenarios": matched_scenarios,
-                }
-            )
+    # An empty hit list explicitly signals insufficient evidence.
     return out
 
 class QueryRequest(BaseModel):
@@ -846,7 +841,8 @@ async def startup_event():
 
         def _sync_init():
             vs = None
-            if os.path.exists(PERSIST_DIR):
+            marker = Path(PERSIST_DIR) / "ready.txt"
+            if marker.is_file():
                 print("发现已持久化的向量库，正在加载...")
                 try:
                     vs = load_vectorstore(PERSIST_DIR)
@@ -862,6 +858,7 @@ async def startup_event():
             rule_docs = load_decision_rules()
             all_docs = investor_docs + rule_docs
             vs = create_vectorstore(all_docs, PERSIST_DIR)
+            marker.write_text("complete\n", encoding="utf8")
             print("向量库构建并保存成功!")
             return vs
 
@@ -983,11 +980,19 @@ async def validate_all_scenarios():
         
         try:
             # We call the existing endpoint logic internally
-            res = await policy_gate(gate_req)
+            res = await policy_gate(gate_req, auto_fill_features=False)
             
             details = []
-            passed = True
-            
+            passed = bool(expectations)
+            if s.get("expected_regime") and res.regime["id"] != s["expected_regime"]:
+                details.append("市场分类与案例预期不符")
+                passed = False
+            matched = set(res.regime["matched_features"])
+            for name in s.get("expected_features", []):
+                if name not in matched:
+                    passed = False
+                    details.append(f"该分类未使用 {name}")
+
             # Helper to check expectations
             for key, exp in expectations.items():
                 op = str(exp.get("op") or "").strip()
@@ -995,6 +1000,8 @@ async def validate_all_scenarios():
                 tol = _safe_float(exp.get("tol"))
                 scope = str(exp.get("scope") or "").strip().lower()  # multipliers | absolute | ""
                 if not op or val is None:
+                    passed = False
+                    details.append(f"无效的预期条件 {key}")
                     continue
 
                 # Default: risk_multiplier is a multiplier; other guardrail keys are absolute.
@@ -1112,17 +1119,36 @@ async def query_alias(req: QueryRequest, authorization: Optional[str] = Header(N
     return await query(req)
 
 
+def _canonical_features(values):
+    """Legacy units are explicit: percent, percent, percentage points."""
+    import math
+    features = dict(values or {})
+    if not all(math.isfinite(float(v)) for v in features.values()):
+        raise HTTPException(status_code=422, detail="Feature values must be finite")
+    for old, canonical, scale in (("inflation","inflation_yoy",.01), ("cpi","inflation_yoy",.01),
+                                  ("credit_spread","credit_spread_bps",100)):
+        if old in features:
+            converted = round(features[old] * scale, 10)
+            if canonical in features and not math.isclose(features[canonical], converted, abs_tol=1e-9):
+                raise HTTPException(status_code=422, detail=f"Conflicting {old} and {canonical}")
+            features[canonical] = converted
+    return features
+
+
 def _score_regimes(policy: Dict[str, Any], features: Dict[str, float]) -> Dict[str, Any]:
+    features = _canonical_features(features)
     regimes = policy.get("regimes", []) or []
     scores: Dict[str, float] = {}
     reasons: Dict[str, List[str]] = {}
 
+    hits = {}
     for r in regimes:
         rid = r.get("id")
         if not rid:
             continue
         total = 0.0
         rs: List[str] = []
+        matched = set()
         for rule in (r.get("rules", []) or []):
             feat = rule.get("feature")
             op = rule.get("op")
@@ -1135,15 +1161,20 @@ def _score_regimes(policy: Dict[str, Any], features: Dict[str, float]) -> Dict[s
                 continue
             if _cmp(str(op), fv, val):
                 total += w
+                matched.add(str(feat))
                 rs.append(f"{feat} {op} {val} (got {fv})")
-        if total > 0:
+        if total > 0 and set(r.get("requires", [])).issubset(matched):
             scores[rid] = total
             reasons[rid] = rs
+            hits[rid] = sorted(matched)
 
     if not scores:
-        return {"id": "neutral", "label": "中性 / Neutral", "score": 0.0, "confidence": 0.0, "reasons": []}
+        return {"id": "neutral", "label": "中性 / Neutral", "score": 0.0, "confidence": 0.0, "reasons": [], "matched_features": []}
 
-    best_id, best_score = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)[0]
+    # On equal scores choose the more conservative configured risk multiplier.
+    overlays = policy.get("regime_overlays", {})
+    best_id, best_score = min(scores.items(), key=lambda kv: (
+        -kv[1], overlays.get(kv[0], {}).get("risk_multiplier", 1.0)))
     # confidence: normalized by sum
     ssum = sum(scores.values())
     conf = (best_score / ssum) if ssum > 0 else 0.0
@@ -1153,7 +1184,7 @@ def _score_regimes(policy: Dict[str, Any], features: Dict[str, float]) -> Dict[s
             label = r.get("label")
             break
 
-    return {"id": best_id, "label": label, "score": round(best_score, 4), "confidence": round(conf, 4), "reasons": reasons.get(best_id, [])}
+    return {"id": best_id, "label": label, "score": round(best_score, 4), "confidence": round(conf, 4), "reasons": reasons.get(best_id, []), "matched_features": hits[best_id]}
 
 
 def _compute_overlay(policy: Dict[str, Any], regime_id: str, scenarios: List[str], portfolio_state: Dict[str, float], constraints: Dict[str, float]) -> Dict[str, Any]:
@@ -1236,13 +1267,18 @@ async def policy_gate(req: PolicyGateRequest, auto_fill_features: bool = True):
     if vectorstore is None:
         raise HTTPException(status_code=503, detail="Vectorstore not ready")
     
+    req.features = _canonical_features(req.features)
     # 自動填充缺失的市場特徵
     if auto_fill_features:
-        features = await _auto_fill_features(req.features or {})
+        features = await _auto_fill_features(req.features.copy())
         req.features = features
 
     policy = _load_policy()
     regime = _score_regimes(policy, req.features or {})
+    policy_keys = {rule["feature"] for r in policy["regimes"] for rule in r["rules"]}
+    regime["missing_features"] = sorted(policy_keys - req.features.keys())
+    regime["unused_features"] = sorted(req.features.keys() - policy_keys)
+    regime["confidence_basis"] = "share_of_matched_scores_not_probability"
 
     scenarios = _match_scenarios(req.text)
     scenario_info = {
@@ -1292,6 +1328,9 @@ async def policy_gate(req: PolicyGateRequest, auto_fill_features: bool = True):
     else:
         md_lines.append("- Scenario: (none)")
     md_lines.append("\n## Risk Overlay（不改方向，只改你敢下多少）")
+    if regime["missing_features"]:
+        md_lines.append("- 缺少输入：" + ", ".join(regime["missing_features"]))
+    md_lines.append("- conf 表示已命中分数的占比，不是发生概率。")
     md_lines.append("### Multipliers")
     for k, v in overlay["multipliers"].items():
         md_lines.append(f"- {k}: {v}")
@@ -1501,38 +1540,22 @@ async def _auto_fill_features(features: Dict[str, float]) -> Dict[str, float]:
     Returns:
         填充後的特徵字典
     """
-    # 需要填充的字段
-    required_fields = ["vix", "inflation", "rates", "treasury_10y", "sp500_pe_ratio"]
-    missing_fields = [f for f in required_fields if f not in features]
-    
-    if not missing_fields:
-        # 沒有缺失字段，直接返回
+    from services.realtime_data import RealTimeDataPipeline
+    required = {"vix", "inflation_yoy", "rate_change_3m_bps", "treasury_10y"}
+    if required.issubset(features):
         return features
-    
+    pipeline = RealTimeDataPipeline()
     try:
-        # 獲取實時數據
-        from .realtime_data import get_pipeline
-        pipeline = get_pipeline()
         await pipeline.start()
-        
-        try:
-            realtime_features = await pipeline.get_all_features()
-            
-            # 只填充缺失的字段 (不覆蓋用戶提供的值)
-            for field in missing_fields:
-                if field in realtime_features:
-                    features[field] = realtime_features[field]
-                    print(f"✅ 自動填充 {field}: {realtime_features[field]}")
-            
-            return features
-            
-        finally:
-            await pipeline.stop()
-            
-    except Exception as e:
-        print(f"⚠️ 自動填充特徵失敗：{e}")
-        # 降級：返回原始特徵 (不填充)
+        live = await asyncio.wait_for(pipeline.get_all_features(), timeout=22)
+        for key in required - features.keys():
+            if key in live:
+                features[key] = live[key]
         return features
+    except (asyncio.TimeoutError, OSError, ValueError):
+        return features
+    finally:
+        await pipeline.stop()
 
 
 if __name__ == "__main__":

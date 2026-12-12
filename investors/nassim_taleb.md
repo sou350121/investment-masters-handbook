@@ -38,6 +38,9 @@ related_investors:
 
 # Nassim Taleb 投资框架：在黑天鹅中获益与反脆弱
 
+> **投资方法 · 阅读边界**　[Taleb 等人 · The Precautionary Principle](https://www.fooledbyrandomness.com/precautionary.pdf#page=1)
+> 先区分能恢复的损失和不可逆的毁灭。论文讨论系统性风险，将其移用于组合约束属于编辑推演。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "我的唯一目标是：在不确定性中生存，并从中获益。" —— 纳西姆·塔勒布
 
 ## 📋 塔勒布风险工具箱 (The Risk Toolkit)

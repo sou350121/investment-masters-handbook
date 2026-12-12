@@ -37,6 +37,9 @@ related_investors:
 
 # Peter Lynch 投资框架：常识、分类与成长
 
+> **投资方法 · 阅读边界**　[富达投资者教育材料](https://www.fidelity.com/learning-center/personal-finance/what-you-should-know-about-investing)
+> 熟悉产品可以提供调研入口。把复购、收入与存货周转放在一起查，熟悉程度无法证明估值合理。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "如果你在研究公司上花的时间还没在买冰箱上花的时间多，那你注定会亏钱。" —— 彼得·林奇
 
 ## 📋 林奇选股工具箱 (The Stock Picker's Toolkit)

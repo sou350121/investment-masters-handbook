@@ -38,6 +38,9 @@ related_investors:
 
 # Chamath Palihapitiya 叙事与资本分配逻辑
 
+> **经营与机构案例 · 阅读边界**　[Social Capital 年度信](https://www.socialcapital.com/annual-letters)
+> 先核对业绩的币种、估值时点和是否已实现，再与同类机构比较。关注后续融资稀释。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "我的目标是积累足够的资本，从而能够解决世界上最困难的问题。" —— 查马斯·帕里哈皮蒂亚
 
 ## 📋 查马斯的“舆论与资本工具箱”

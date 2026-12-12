@@ -37,6 +37,9 @@ related_investors:
 
 # Carl Icahn 投资框架：治理套利、对抗与价值释放
 
+> **投资方法 · 阅读边界**　[Icahn Enterprises 公开文件](https://www.ielp.com/static-files/6122f698-14b9-4b52-aec8-3adcb4a49caa#page=11)
+> 把行动主义的催化剂拆为提案、投票、落地。每一步都可能被否决，不能把拟议出售的价格提前计入现金。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "在商界，你不需要朋友。你需要的是一个能帮你赢的杠杆。" —— 卡尔·伊坎
 
 ## 📋 伊坎激进工具箱 (The Activist Toolkit)

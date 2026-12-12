@@ -27,7 +27,7 @@ IMH 實時數據管道提供**精簡高效**的市場數據獲取，只包含項
 
 ### 為什麼只選這些？
 
-基於 [`Policy Gate`](file:///d:/Project_dev/investment-masters-handbook/services/rag_service.py#L741-L750) 的特徵需求分析:
+基於 [`Policy Gate`](../services/rag_service.py) 的特徵需求分析:
 
 ```python
 class PolicyGateRequest(BaseModel):
@@ -467,8 +467,8 @@ async def get_vix(self) -> Optional[float]:
 
 - [FRED API 文檔](https://fred.stlouisfed.org/docs/api/fred/)
 - [yfinance 文檔](https://pypi.org/project/yfinance/)
-- [Policy Gate API](docs/API_EXAMPLES.md#政策閘-policy-gate)
-- [監控系統指南](docs/MONITORING_GUIDE.md)
+- [Policy Gate API](../services/rag_service.py)
+- [离线场景与失败复核](ADVANCED_BACKTEST_EXAMPLES.md)
 
 ---
 

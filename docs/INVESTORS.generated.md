@@ -30,3 +30,6 @@
 | `cathie_wood` | 凯瑟琳·伍德（木头姐） | [Cathie Wood](../investors/cathie_wood.md) | ARK Invest | disruptive_innovation, hyper_growth, thematic_investing | tech_trend_betting, exponential_growth_analysis |
 | `bill_ackman` | 比尔·阿克曼 | [Bill Ackman](../investors/bill_ackman.md) | Pershing Square Capital Management | activist_investing, concentrated_value, asymmetric_hedging | high_quality_business_selection, tail_risk_hedging, activist_plays |
 | `joel_greenblatt` | 乔尔·格林布拉特 | [Joel Greenblatt](../investors/joel_greenblatt.md) | Gotham Capital | magic_formula_investing, value_quantitative, special_situations | quantitative_value_selection, spinoff_arbitrage |
+| `berkshire_successors` | 伯克希尔接班人团队 | [Berkshire Hathaway Successors (Team)](../investors/berkshire_successors.md) | Berkshire Hathaway | succession, capital_allocation, insurance_float, operations | governance, capital_allocation, insurance_float, succession |
+| `john_bogle` | 约翰·博格 | [John Bogle](../investors/john_bogle.md) | Vanguard | index_investing | index_investing |
+| `philip_fisher` | 菲利普·费雪 | [Philip Fisher](../investors/philip_fisher.md) | Fisher & Co. | growth_research | growth_research |

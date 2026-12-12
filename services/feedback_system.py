@@ -64,8 +64,10 @@ class FeedbackCollector:
             反饋記錄
         """
         # 驗證評分
-        if feedback_type == "rating" and rating:
-            if not 1 <= rating <= 5:
+        if feedback_type not in {"rating", "thumbs_up", "thumbs_down"}:
+            raise ValueError("Unknown feedback type")
+        if feedback_type == "rating":
+            if type(rating) is not int or not 1 <= rating <= 5:
                 raise ValueError("評分必須在 1-5 之間")
         
         # 創建記錄

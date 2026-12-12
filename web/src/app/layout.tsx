@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Investment Masters Handbook",
-  description: "复现 17 位投资传奇的决策大脑",
+  description: "从人物原文到研究反例，检验投资假设",
 };
 
 export default function RootLayout({

@@ -38,6 +38,9 @@ related_investors:
 
 # Bill Ackman 投资框架：集中质量、激进主义与非对称对冲
 
+> **投资方法 · 阅读边界**　[Pershing Square Holdings 报告档案](https://pershingsquareholdings.com/materials/)
+> 用报告日期锁定当时可得信息，把管理层改善、市场重估和对冲贡献分别核算。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "如果你不希望别人知道你的仓位，那说明你还没想清楚。" —— 比尔·阿克曼
 
 ## 📋 阿克曼决策工具箱 (The Ackman Toolkit)

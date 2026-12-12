@@ -143,6 +143,26 @@ class BacktestEngine:
             "max_drawdown": float(max_dd)
         }
 
+    @staticmethod
+    def _check_prices(prices, ticker_map):
+        if prices.empty or not prices.index.is_monotonic_increasing or prices.index.has_duplicates:
+            raise ValueError("Expected unique, increasing daily price dates")
+        if set(ticker_map) != {"stocks", "bonds", "gold", "cash"}:
+            raise ValueError("Provide all four asset buckets")
+        series = prices[list(ticker_map.values())]
+        if not np.isfinite(series.to_numpy()).all() or (series <= 0).any().any():
+            raise ValueError("Missing or invalid prices; supply aligned, positive closes")
+
+    @staticmethod
+    def _drift(prices, ticker_map, weights, i):
+        if (set(weights) != set(ticker_map) or not np.isclose(sum(weights.values()), 100)
+                or min(weights.values()) < 0):
+            raise ValueError("Invalid allocation")
+        values = {k: weights[k] * prices[t].iloc[i] / prices[t].iloc[i-1]
+                  for k, t in ticker_map.items()}
+        total = sum(values.values())
+        return total / 100, {k: 100 * v / total for k, v in values.items()}
+
     def run_backtest_A(
         self,
         run_id: str,
@@ -165,20 +185,14 @@ class BacktestEngine:
         history = []
         
         ticker_map = ticker_map or self.default_ticker_map()
-        
-        # Fill missing values if any
-        prices = prices.ffill()
-        
+        self._check_prices(prices, ticker_map)
+        news_data = news_data.copy()
+        news_data["as_of_date"] = pd.to_datetime(news_data["as_of_date"], errors="raise").dt.strftime("%Y-%m-%d")
+        news_data = news_data.sort_values("as_of_date", kind="stable")
         for i, date in enumerate(prices.index):
             if i > 0:
-                # Update equity based on daily returns
-                day_return = 0
-                for bucket, ticker in ticker_map.items():
-                    if ticker in prices.columns:
-                        ret = prices[ticker].iloc[i] / prices[ticker].iloc[i-1] - 1
-                        day_return += (current_alloc.get(bucket, 0) / 100.0) * ret
-                equity *= (1 + day_return)
-            
+                growth, current_alloc = self._drift(prices, ticker_map, current_alloc, i)
+                equity *= growth
             equity_curve.iloc[i] = equity
             
             if date in calendar:
@@ -227,18 +241,14 @@ class BacktestEngine:
         history = []
         
         ticker_map = ticker_map or self.default_ticker_map()
-        
-        prices = prices.ffill()
-        
+        self._check_prices(prices, ticker_map)
+        signals_data = signals_data.copy()
+        signals_data["as_of_date"] = pd.to_datetime(signals_data["as_of_date"], errors="raise").dt.strftime("%Y-%m-%d")
+        signals_data = signals_data.sort_values("as_of_date", kind="stable")
         for i, date in enumerate(prices.index):
             if i > 0:
-                day_return = 0
-                for bucket, ticker in ticker_map.items():
-                    if ticker in prices.columns:
-                        ret = prices[ticker].iloc[i] / prices[ticker].iloc[i-1] - 1
-                        day_return += (current_alloc.get(bucket, 0) / 100.0) * ret
-                equity *= (1 + day_return)
-            
+                growth, current_alloc = self._drift(prices, ticker_map, current_alloc, i)
+                equity *= growth
             equity_curve.iloc[i] = equity
             
             if date in calendar:
@@ -246,7 +256,9 @@ class BacktestEngine:
                 available_signals = signals_data[signals_data['as_of_date'] <= date_str]
                 if not available_signals.empty:
                     signal = available_signals.iloc[-1]
-                    risk_bias = float(signal.get('risk_bias', 0))
+                    risk_bias = float(signal['risk_bias'])
+                    if not -1 <= risk_bias <= 1:
+                        raise ValueError('risk_bias outside [-1, 1]')
                     
                     # Simple mapping logic: 
                     # risk_bias=1.0 -> stocks=80, bonds=10, gold=5, cash=5
@@ -290,4 +302,3 @@ class BacktestEngine:
                     })
                     
         return equity_curve, pd.DataFrame(history)
-

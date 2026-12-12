@@ -4,7 +4,7 @@
 
 metadata:
   version: "1.0"
-  last_updated: "2024-12"
+  last_updated: "2026-12-13"
   description: "投资大师索引，包含风格标签、适用场景、决策权重矩阵"
 
 # ============================================
@@ -1019,6 +1019,69 @@ investors:
     related_doc: joel_greenblatt.md
 
 # ============================================
+  - id: berkshire_successors
+    full_name: Berkshire Hathaway Successors (Team)
+    chinese_name: 伯克希尔接班人团队
+    fund: Berkshire Hathaway
+    intro_zh: 比较保险、能源与铁路业务的再投资和交接风险。
+    style: [succession, capital_allocation, insurance_float, operations]
+    best_for: [governance, capital_allocation, insurance_float, succession]
+    key_concepts: [管理层交接, 保险浮存金, 资本配置纪律]
+    tags_zh: [接班团队, 铁路再投资, 伯克希尔交接]
+    related_doc: berkshire_successors.md
+
+  - id: john_bogle
+    full_name: John Bogle
+    chinese_name: 约翰·博格
+    nationality: 美国
+    fund: Vanguard
+    intro_zh: 将费用与基准放进同一张表，检验主动管理的增量价值。
+    style:
+    - index_investing
+    best_for:
+    - index_investing
+    key_concepts:
+    - 指数投资
+    - 跟踪误差
+    - 费率
+    - 指数基金
+    - 交易费用
+    - 低成本
+    tags_zh:
+    - 指数投资
+    - 跟踪误差
+    - 费率
+    - 指数基金
+    - 交易费用
+    - 低成本
+
+    related_doc: john_bogle.md
+
+  - id: philip_fisher
+    full_name: Philip Fisher
+    chinese_name: 菲利普·费雪
+    nationality: 美国
+    fund: Fisher & Co.
+    intro_zh: 用公开的多方证据核查增长质量、研发效率与管理层执行。
+    style:
+    - growth_research
+    best_for:
+    - growth_research
+    key_concepts:
+    - 成长质量
+    - 渠道调研
+    - 客户访谈
+    - 研发效率
+    - 交叉验证
+    tags_zh:
+    - 成长质量
+    - 渠道调研
+    - 客户访谈
+    - 研发效率
+    - 交叉验证
+
+    related_doc: philip_fisher.md
+
 # 决策矩阵 (Decision Matrix)
 # ============================================
 decision_matrix:
@@ -1405,3 +1468,20 @@ quick_lookup:
     尾部风险: nassim_taleb
     创新溢价: cathie_wood
 
+
+# Research intents complement topic tags. Separate from the validation questions.
+research_intents:
+  竞争壁垒: {terms: [护城河, 竞争优势, 定价权, 转换成本], investors: [warren_buffett, charlie_munger]}
+  成长估值: {terms: [成长股, 成长性, 增长股], investors: [peter_lynch]}
+  价值陷阱: {terms: [价值陷阱, 避免买到], investors: [charlie_munger, seth_klarman]}
+  宏观周期: {terms: [经济周期, 经济在周期, 经济处于, 经济阶段], investors: [ray_dalio]}
+  行为偏误: {terms: [偏误, 认知偏差, 心理偏差, 确认偏差, 幸存者偏差], investors: [charlie_munger]}
+  泡沫反证: {terms: [泡沫, 崩盘], investors: [michael_burry, charlie_munger]}
+  组合配置: {terms: [配置, 风险平价, 股债组合, 股债比例], investors: [ray_dalio]}
+  流动性储备: {terms: [持有多少现金, 留多少现金, 现金比例, 现金仓位, 现金占比, 预留现金], investors: [seth_klarman]}
+  集中与分散: {terms: [分散, 集中持股, 集中投资, 集中度], investors: [warren_buffett, stanley_druckenmiller]}
+  风险预算: {terms: [仓位, 头寸, 下注比例], investors: [stanley_druckenmiller, ed_thorp]}
+  信用周期: {terms: [信用利差, 信用周期, 信贷周期, 被迫抛售], investors: [howard_marks]}
+
+  基准成本: {terms: [指数基金, 指数投资, 跟踪误差, 跟踪差异, 低成本, 费率], investors: [john_bogle]}
+  成长质量: {terms: [渠道调研, 客户访谈, 研发效率, 成长质量, 续约率], investors: [philip_fisher]}

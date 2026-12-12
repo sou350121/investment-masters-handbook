@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 528" width="1040" height="528" role="img" aria-labelledby="title desc">
+<title id="title">同一场下跌，四种解释</title>
+<desc id="desc">价格从一百跌至七十。复核价值、客户、融资与成本，然后写下哪条新证据会改变判断。</desc>
+<defs>
+  <pattern id="dots" x="0" y="0" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#789891" opacity=".19"/></pattern>
+  <style>text{font-family:"Microsoft YaHei","PingFang SC","Noto Sans CJK SC",sans-serif;fill:#132f32}.meta{font-family:Georgia,serif;font-size:18px;letter-spacing:2px}.small{font-size:19px}.card{font-weight:700;font-size:26px}.num{font-family:Georgia,serif;font-size:24px;font-style:italic}</style>
+</defs>
+<rect width="1040" height="528" rx="22" fill="#f6f3e9"/>
+<rect x="16" y="16" width="1008" height="496" rx="15" fill="url(#dots)"/>
+<rect x="27" y="26" width="986" height="128" rx="13" fill="#123b3a"/>
+<text x="59" y="67" class="meta" style="fill:#dfc894">IMH　/　FIELD NOTES　01</text>
+<text x="57" y="121" font-size="38" font-weight="bold" style="fill:#fffbef">同一场下跌，四种解释</text>
+<g fill="none" stroke="#62827b" stroke-width="1"><path d="M600 56H964M600 94H964M600 132H964" stroke-dasharray="3 6"/></g>
+<path d="M622 61L662 71 699 55 742 85 782 80 825 112 861 99 899 120 940 117" stroke="#e8be73" stroke-width="4" stroke-linejoin="round" fill="none"/>
+<g fill="#fae9c3"><circle cx="622" cy="61" r="5"/><circle cx="940" cy="117" r="5"/></g>
+<text x="567" y="68" class="num" style="fill:#fff5d9">100</text><text x="952" y="124" class="num" style="fill:#fff5d9">70</text>
+<path d="M520 154V174 M146 189V174H894V189 M395 174V189 M645 174V189" fill="none" stroke-width="2" stroke="#71978f"/>
+<g transform="translate(27,189)">
+<rect width="239" height="215" rx="12" fill="#dcece2"/>
+<text x="20" y="39" class="num" style="fill:#246657">01</text><text x="60" y="40" class="card" style="fill:#246657">价值</text>
+<path d="M0 34V3M0 34H53M8 25L21 14 32 19 47 3M36 3H47V13" transform="translate(174 14) scale(.8)" fill="none" stroke="#246657" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="19" y="93" font-size="24" font-weight="bold">估值也跌了吗？</text>
+<text x="20" y="130" font-size="21">查现金流与再投资</text>
+<path d="M20 156H217" stroke="#246657" opacity=".32"/>
+<text x="20" y="189" class="small" style="fill:#246657">巴菲特 · 卡拉曼</text></g>
+<g transform="translate(276,189)">
+<rect width="239" height="215" rx="12" fill="#f3e4c6"/>
+<text x="20" y="39" class="num" style="fill:#925e1b">02</text><text x="60" y="40" class="card" style="fill:#925e1b">客户</text>
+<path d="M0 6H48M0 17H39M0 28H27M0 39H22" transform="translate(174 14) scale(.8)" fill="none" stroke="#925e1b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="19" y="93" font-size="24" font-weight="bold">谁没有再续约？</text>
+<text x="20" y="130" font-size="21">查同批客户的回款</text>
+<path d="M20 156H217" stroke="#925e1b" opacity=".32"/>
+<text x="20" y="189" class="small" style="fill:#925e1b">费雪 · 林奇</text></g>
+<g transform="translate(525,189)">
+<rect width="239" height="215" rx="12" fill="#f3dbce"/>
+<text x="20" y="39" class="num" style="fill:#914f39">03</text><text x="60" y="40" class="card" style="fill:#914f39">融资</text>
+<path d="M1 9H49V38H1ZM13 2V14M36 2V14M2 19H48M32 29H39" transform="translate(174 14) scale(.8)" fill="none" stroke="#914f39" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="19" y="93" font-size="24" font-weight="bold">现金能撑多久？</text>
+<text x="20" y="130" font-size="21">查下一笔到期债务</text>
+<path d="M20 156H217" stroke="#914f39" opacity=".32"/>
+<text x="20" y="189" class="small" style="fill:#914f39">马克斯 · 索罗斯</text></g>
+<g transform="translate(774,189)">
+<rect width="239" height="215" rx="12" fill="#dde5f2"/>
+<text x="20" y="39" class="num" style="fill:#3a5980">04</text><text x="60" y="40" class="card" style="fill:#3a5980">成本</text>
+<path d="M0 35H51M5 28V15H14V28M21 28V3H30V28M37 28V10H46V28" transform="translate(174 14) scale(.8)" fill="none" stroke="#3a5980" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="19" y="93" font-size="24" font-weight="bold">优势还剩多少？</text>
+<text x="20" y="130" font-size="21">查扣费后相对回报</text>
+<path d="M20 156H217" stroke="#3a5980" opacity=".32"/>
+<text x="20" y="189" class="small" style="fill:#3a5980">博格 · 阿斯内斯</text></g>
+<rect x="27" y="425" width="986" height="77" rx="12" fill="#e7e6d9"/>
+<circle cx="66" cy="464" r="18" fill="#14423d"/><path d="M58 463L64 470 75 457" stroke="#f9eed4" stroke-width="3" fill="none"/>
+<text x="101" y="473" font-size="26" font-weight="bold">写下改判条件</text><text x="320" y="472" font-size="23">如果下一份披露显示＿＿＿＿，我就重新估值。</text>
+<text x="979" y="471" text-anchor="end" class="meta" style="fill:#6b736c">IMH</text>
+</svg>

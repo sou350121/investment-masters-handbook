@@ -1,10 +1,12 @@
 scenarios:
   - id: crisis_2008
+    expected_regime: crisis
+    expected_features: [vix, credit_spread_bps]
     label: "2008 极度恐慌 (Financial Crisis)"
     description: "高波动率、信用利差扩张、流动性紧缩"
     features:
       vix: 45.0
-      credit_spread: 3.5
+      credit_spread_bps: 350
       yield_curve: -0.5
       libor_oais: 2.0
     portfolio_state:
@@ -15,12 +17,14 @@ scenarios:
       min_cash: { op: ">=", value: 0.2 }
   
   - id: ai_boom_2024
+    expected_regime: risk_on
+    expected_features: [vix, breadth_pct_up]
     label: "科技牛市 (Growth Rally)"
     description: "低波动、强动能、适度通胀"
     features:
       vix: 12.5
-      market_momentum: 0.85
-      cpi: 2.8
+      breadth_pct_up: 0.70
+      inflation_yoy: 0.028
     portfolio_state:
       cash_ratio: 0.05
       current_leverage: 1.0
@@ -29,11 +33,13 @@ scenarios:
       max_leverage: { op: ">=", value: 1.2 }
 
   - id: stagflation_vibe
+    expected_regime: stagflation
+    expected_features: [inflation_yoy, gdp_growth]
     label: "滞胀阴影 (Stagflation)"
     description: "通胀高企、增长停滞、不确定性增加"
     features:
       vix: 24.0
-      inflation: 6.5
+      inflation_yoy: 0.065
       gdp_growth: 0.2
     portfolio_state:
       cash_ratio: 0.15

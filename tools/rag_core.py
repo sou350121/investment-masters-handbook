@@ -227,6 +227,7 @@ def build_committee_prompt(
     system = (
         "你是“大师决策委员会 (Master Reasoning Board)”的调停人（Moderator）。\n"
         "你必须严格基于提供的证据片段（IF-THEN 规则/原文片段）推理，不要编造不存在的规则。\n"
+        "将编辑假设和原文分列。延伸阅读不证明具体数值。缺少依据应说明局限。\n"
         "你要像 nofx 的多 AI 辩论系统一样：先呈现分歧，再达成可执行的一致结论。\n"
         "你需要输出结构化结果，便于前端展示与溯源。"
     )
@@ -688,6 +689,10 @@ def load_decision_rules():
 IF {rule.get('when', 'N/A')}
 THEN {rule.get('then', 'N/A')}
 BECAUSE {rule.get('because', 'N/A')}
+手册位置 {rule.get('source_file', '')}:{rule.get('source_line', '')}
+证据类型 {rule.get('evidence_level','unverified')}，手册整理，不代表个人交易指令。
+核查问题 {rule.get('challenge','')}
+背景阅读 {rule.get('reading_url','')}
         """.strip()
         
         doc = Document(
@@ -742,8 +747,9 @@ def load_vectorstore(persist_dir: str):
 
 def query_vectorstore(vectorstore, query: str, k: int = 5, filter_dict: dict = None):
     """查询向量存储，支持元数据过滤"""
+    from tools.query_text import search_text
     return vectorstore.similarity_search_with_score(
-        query, 
+        search_text(query),
         k=k,
         filter=filter_dict
     )

@@ -34,6 +34,9 @@ related_investors:
 
 # Berkshire Hathaway 接班人团队：进化版的价值投资手册
 
+> **经营与机构案例 · 阅读边界**　[伯克希尔 2025 年报与分部披露](https://www.berkshirehathaway.com/2025ar/2025ar.pdf)
+> 分开分析保险承保周期、能源监管和铁路再投资，避免把合并利润归因于一个决策者。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "接班团队不是在复制巴菲特，而是在进化巴菲特。" —— 伯克希尔观察
 
 ## 📋 一页纸决策清单 (The Post-Buffett Checklist)

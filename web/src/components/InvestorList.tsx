@@ -633,7 +633,9 @@ export default function InvestorList({
         throw new Error(err.detail || err.error || '路由失败');
       }
       const data = await resp.json();
-      setRouteResults(Array.isArray(data) ? data : []);
+      const matched = Array.isArray(data) ? data.filter(r => r.score > 0) : [];
+      setRouteResults(matched);
+      if (!matched.length) setRouteError('没有匹配到研究问题。请补充研究对象、风险或决策背景。');
     } catch (e: any) {
       setRouteError(e?.message || '路由失败');
       setRouteResults([]);
@@ -693,7 +695,7 @@ export default function InvestorList({
               Investment Masters Handbook
             </Typography>
             <Typography variant="h6" color="text.secondary" gutterBottom sx={{ maxWidth: 600, mx: 'auto', opacity: 0.8 }}>
-              复现 17 位投资传奇的决策大脑，为你的投资组合保驾护航
+              从一个研究问题出发，比较不同解释，找到能推翻它的证据。
             </Typography>
             
             <Box sx={{ mt: 5, display: 'flex', justifyContent: 'center' }}>

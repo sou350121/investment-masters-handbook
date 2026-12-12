@@ -650,6 +650,6 @@ print(f"最大回撤：{stats['Max. Drawdown [%]']:.2f}%")
 
 ## 📚 相關文件
 
-- **核心代碼**: [`services/backtest_platform.py`](file:///d:/Project_dev/investment-masters-handbook/services/backtest_platform.py)
-- **Toy Example**: [`examples/toy_example_backtest.py`](file:///d:/Project_dev/investment-masters-handbook/examples/toy_example_backtest.py)
+- **核心代碼**: [`services/backtest_platform.py`](../services/backtest_platform.py)
+- **Toy Example**: [`examples/toy_example_backtest.py`](../examples/toy_example_backtest.py)
 - **backtesting.py 文檔**: https://kernc.github.io/backtesting.py/

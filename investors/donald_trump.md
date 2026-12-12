@@ -37,6 +37,9 @@ related_investors:
 
 # Donald Trump 商业与地产框架：交易的艺术与品牌杠杆
 
+> **公开行为观察 · 阅读边界**　[《交易的艺术》出版社书目](https://www.penguinrandomhouse.com/books/180675/trump-the-art-of-the-deal-by-donald-j-trump-with-tony-schwartz/9780399594496/)
+> 书目用于定位谈判叙述。核对交易中的退出权、担保与现金流，无法据此确认个人风险偏好或收益。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "如果你的筹码不够，那就制造筹码。" —— 唐纳德·特朗普
 
 ## 📋 一页纸决策清单 (One-Page Checklist)

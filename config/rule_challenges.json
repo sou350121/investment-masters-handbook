@@ -1,0 +1,358 @@
+{
+  "berkshire_successors:entry:001": {
+    "when": "目标是具备 30 年以上寿命的基础设施资产 AND 监管收益率可预测",
+    "challenge": "若监管允许的回报追不上新增融资成本，资产寿命越长，锁定的低回报期也越长。"
+  },
+  "berkshire_successors:entry:004": {
+    "when": "子公司 CEO 具备 20 年以上的行业专注度 AND 表现出卓越的再投资纪律",
+    "challenge": "资历不能消除关联交易风险。检查授权是否仍有审计、重大交易复核和撤回机制。"
+  },
+  "berkshire_successors:risk_management:004": {
+    "when": "在评估科技股时无法用“一句话”说明其 10 年后的竞争对手是谁",
+    "challenge": "预测不出对手名称，仍可能看清替代成本。改看迁移所需时间和客户留存。"
+  },
+  "bill_ackman:entry:001": {
+    "when": "业务逻辑简单 AND 客户有极高的复购率 AND FCF 收益率 > 5% AND 具备涨价能力",
+    "challenge": "若现金流来自推迟付款，按正常营运资本重算，收益率可能跌破门槛。"
+  },
+  "bill_ackman:entry:004": {
+    "when": "观察到信贷市场利差 (Credit Spreads) 处于历史低位 AND 存在潜在的全球性系统风险",
+    "challenge": "对冲可能先耗尽滚动保费。比较压力损失、保费、期限错配与对手方暴露。"
+  },
+  "carl_icahn:entry:001": {
+    "when": "股价 < 账面价值 (P/B < 1) OR 现金流强劲但被用于平庸的再投资 AND 管理层正在领取天价薪酬",
+    "challenge": "资产需减记或少数股东无变现途径时，账面折价可能一直存在。"
+  },
+  "cathie_wood:entry:001": {
+    "when": "某项技术的成本下降速度符合赖茨定律 AND 该技术对应的潜在市场 (TAM) > 1000亿美元",
+    "challenge": "行业成本下降也可能全部让给客户。将市场规模换成企业能留住的毛利。"
+  },
+  "cathie_wood:entry:003": {
+    "when": "市场因为宏观担忧导致高成长股发生 20% 以上的非理性下跌 AND 基本面创新逻辑未受损",
+    "challenge": "若融资稀释抵消销量增长，股价下跌后每股预期回报仍会下降。"
+  },
+  "cathie_wood:exit:002": {
+    "when": "投资组合的预期年化收益率 (基于 5 年模型) 降至 10% 以下",
+    "challenge": "把两项预测换成同一折现率和终值假设，看调仓收益能否覆盖税费。"
+  },
+  "chamath_palihapitiya:exit:001": {
+    "when": "利率环境发生结构性逆转 (如从 0% 升至 3%+)",
+    "challenge": "债务若已长期锁息，利率上行未必立刻传到利润，先画到期表。"
+  },
+  "charlie_munger:entry:001": {
+    "when": "商业模式可以用 2 句话讲清楚 AND 过去 10 年 ROIC 持续 > 18%",
+    "challenge": "缩减资本开支或减记资产也能抬高历史 ROIC。查新增资本的回报。"
+  },
+  "charlie_munger:risk_management:003": {
+    "when": "估值需要“信仰”未来 10 年不间断的高增长才能合理化",
+    "challenge": "若现有资产已能覆盖市值，远期增长可能只贡献少量价值，做零增长估值。"
+  },
+  "charlie_munger:risk_management:006": {
+    "when": "公司的债务总额 > 股东权益的 2 倍 (除非是稳健的银行)",
+    "challenge": "回购会缩小权益分母。用净负债、到期结构和现金利息覆盖交叉核查。"
+  },
+  "charlie_munger:exit:003": {
+    "when": "估值达到疯狂水平 (如 PE > 历史均值 3 倍且隐喻增速不可持续)",
+    "challenge": "一次性费用压低当期盈利时，应先用正常化盈利重算倍数。"
+  },
+  "charlie_munger:risk_management:012": {
+    "when": "组合过于分散 (超过 10 只股票)",
+    "challenge": "十家高度同质企业可能比更多互补资产更集中。检查穿透后的共同风险。"
+  },
+  "charlie_munger:risk_management:014": {
+    "when": "发现自己处于“剥夺超级反应”中 (因为亏损而想急着回本)",
+    "challenge": "冷静期能减轻冲动，却不能消除临近的保证金缺口。先区分合约期限与情绪。"
+  },
+  "charlie_munger:risk_management:015": {
+    "when": "公司债务存在“交叉违约”条款或复杂的表外担保",
+    "challenge": "若担保有明确上限且已有抵押，应按损失情景估值，避免重复折价。"
+  },
+  "cliff_asness:other:001": {
+    "when": "因子在过去 50 年中在不同国家、不同资产类别中均有效",
+    "challenge": "若各市场共用同一批数据筛选，跨国样本也可能共同过拟合。保留全新时段。"
+  },
+  "cliff_asness:other:002": {
+    "when": "价值因子的估值价差 (Spread) 处于历史 95 分位以上",
+    "challenge": "若低估值组盈利永久受损，历史分位可能不再是可回归的均值。"
+  },
+  "cliff_asness:other:003": {
+    "when": "动量因子的换手率导致的交易成本 > 预期收益率的 50%",
+    "challenge": "用不同资金规模重算冲击成本，低换手版本也可能同时损失信号速度。"
+  },
+  "cliff_asness:risk_management:001": {
+    "when": "组合中单一行业的风险暴露超过总风险的 30%",
+    "challenge": "对冲仓位可能增加单行业名义规模却降低组合尾部损失。重估边际风险。"
+  },
+  "donald_trump:risk_management:001": {
+    "when": "项目的债务覆盖率 (DSCR) 低于 1.2 且市场处于下行通道",
+    "challenge": "宽限期结束或浮息重置后，原偿债覆盖率可能失真。按合同现金流分期计算。"
+  },
+  "donald_trump:risk_management:004": {
+    "when": "资产负债率超过 80% 且资产属于非流动性类别",
+    "challenge": "相同负债率下，短期追索债与长期无追索债的流动性压力不同。"
+  },
+  "duan_yongping:entry:001": {
+    "when": "能2句话说清商业模式 AND 有差异化/定价权",
+    "challenge": "两句话能讲清商品，也可能讲不清利润归谁。查客户能否轻易换供应商。"
+  },
+  "duan_yongping:entry:002": {
+    "when": "好公司 AND 价格合理 AND 愿意持有10年",
+    "challenge": "愿意长期持有不保证买价合理。将退出估值调低后重算回报。"
+  },
+  "duan_yongping:entry:003": {
+    "when": "ROIC > 15% 持续多年 AND 不需大量再投资",
+    "challenge": "若研发都计入当期费用，账面资本偏小。将研发资本化后复核回报。"
+  },
+  "duan_yongping:entry:005": {
+    "when": "价格 < 内在价值 × 0.7 AND 好公司",
+    "challenge": "若内在价值被高估四成，按原估值打七折仍会高于修正值。"
+  },
+  "duan_yongping:risk_management:001": {
+    "when": "无法用2句话解释如何赚钱",
+    "challenge": "说明困难可能源于会计口径。先按分部拆开收入、成本及现金回款。"
+  },
+  "duan_yongping:exit:003": {
+    "when": "估值极度高估（如 PE > 50 且增速放缓）",
+    "challenge": "低谷利润可能抬高市盈率。按中周期利润重算后再评价增长。"
+  },
+  "ed_thorp:other:003": {
+    "when": "单笔亏损可能导致 20% 以上的本金永久性消失",
+    "challenge": "多笔看似分散的损失可能同时发生。把相关违约、跳空和融资追索合并压力测试。"
+  },
+  "ed_thorp:risk_management:001": {
+    "when": "两项强相关资产的价差偏离历史均值 3 个标准差以上 AND 无基本面背离",
+    "challenge": "价差的历史均值可能已因换股条款变化而失效，先验证关系稳定性。"
+  },
+  "ed_thorp:risk_management:002": {
+    "when": "策略的夏普比率 (Sharpe Ratio) > 3 AND 交易频率极高",
+    "challenge": "高频收益若自相关，按独立样本年化会夸大夏普。检查成交与延迟。"
+  },
+  "ed_thorp:risk_management:003": {
+    "when": "杠杆比例达到 4 倍以上",
+    "challenge": "相同杠杆下，抵押折扣和跳空幅度不同。先估可承受的追加保证金。"
+  },
+  "feng_liu:entry:001": {
+    "when": "股价下跌 > 30% AND 市场担心因素可量化",
+    "challenge": "若客户流失不可逆，三成跌幅可能只反映部分利润下修。"
+  },
+  "feng_liu:entry:004": {
+    "when": "赔率 > 3:1 AND 胜率 > 30%",
+    "challenge": "若所谓三倍含本金，净赢只有两倍。以三成胜率计，未计成本的期望仍为负。"
+  },
+  "feng_liu:entry:005": {
+    "when": "赔率 < 2:1 即使胜率 > 70%",
+    "challenge": "净赢一倍、净亏一倍且胜率七成时，期望为正。赔率门槛不能单独决定取舍。"
+  },
+  "greg_abel:other:001": {
+    "when": "長期可預測現金流（10+ 年）AND 監管環境穩定",
+    "challenge": "监管准许调价不等于立即回款。对照成本发生与费率生效的时间。"
+  },
+  "greg_abel:other:003": {
+    "when": "資產生命週期 > 20 年",
+    "challenge": "资产虽耐用，技术替代可能提前终止经济寿命。重算残值与退役费用。"
+  },
+  "greg_abel:other:006": {
+    "when": "資本密集型",
+    "challenge": "若新增项目不能纳入费率基数，投入更多资本可能稀释每股价值。"
+  },
+  "greg_abel:other:007": {
+    "when": "公用事業 P/E > 20x",
+    "challenge": "较高倍数可能反映低融资成本和高确定性，比较同期限利率下的现金回报。"
+  },
+  "greg_abel:other:008": {
+    "when": "公用事業 P/E < 12x",
+    "challenge": "低倍数可能来自未计提的灾害赔偿，先扣除或有负债和资本缺口。"
+  },
+  "james_simons:other:003": {
+    "when": "模型的夏普比率 (Sharpe Ratio) 持续低于历史均值的 50%",
+    "challenge": "缩短估计窗口会放大噪声。比较样本置信区间及同期市场波动。"
+  },
+  "james_simons:exit:003": {
+    "when": "单笔交易的市场冲击 (Market Impact) 超过预期获利的 30%",
+    "challenge": "将执行拆单后若信号衰减更快，节省的冲击成本未必覆盖机会损失。"
+  },
+  "joel_greenblatt:entry:001": {
+    "when": "某公司的资本回报率 (ROIC) 处于全市场前 20% 且盈余收益率 (Earnings Yield) 同样处于前 20%",
+    "challenge": "周期高点可能同时推高资本回报率和盈利收益率。用跨周期利润重新排序。"
+  },
+  "michael_burry:risk_management:002": {
+    "when": "某公司的 EV/EBITDA < 3 AND 业务在可见的 3 年内不会破产",
+    "challenge": "扣除维持性资本开支、租赁和到期债务后，低倍数未必对应可分配现金。"
+  },
+  "michael_burry:entry:003": {
+    "when": "在泡沫顶点做空",
+    "challenge": "即使最终判断正确，借券召回或保费耗尽也可能让头寸提前退出。"
+  },
+  "nancy_pelosi:entry:002": {
+    "when": "某大型科技公司获得国防部/能源部价值超过其年度营收 10% 的核心合同",
+    "challenge": "合同上限可能跨多年且附带取消条款。先核对已拨款部分与确认进度。"
+  },
+  "nancy_pelosi:risk_management:001": {
+    "when": "单一政策变动会导致组合回撤超过 20%",
+    "challenge": "政策冲击可能同时改变相关性和流动性。对照穿透持仓重算损失。"
+  },
+  "nancy_pelosi:risk_management:003": {
+    "when": "披露报告显示交易发生至今股价已上涨超过 30%",
+    "challenge": "披露通常滞后。检验首次公开之后的可成交价格，不能从内部交易日期起算。"
+  },
+  "nancy_pelosi:risk_management:006": {
+    "when": "你试图利用此类信息进行短期投机",
+    "challenge": "跳空时卖出价格可能远离止损线。公开披露没有给出交易者的止损计划。"
+  },
+  "nassim_taleb:exit:001": {
+    "when": "市场处于极低波动率的“虚假稳定”状态 AND 深度虚值期权 (OTM Puts) 溢价极低",
+    "challenge": "低波动可持续很久。计算连续多期保护成本与极端情景的净收益。"
+  },
+  "nassim_taleb:exit:002": {
+    "when": "某项投资机会的潜在损失是已知的且有限的 (如 1.0) AND 潜在收益是未知的且巨大的 (如 100.0)",
+    "challenge": "单次损失虽封顶，反复尝试仍可能耗尽资金。比较总预算与有效期。"
+  },
+  "nassim_taleb:other:001": {
+    "when": "你的决策逻辑依赖于“未来概率的精确计算” (例如假设崩盘概率是 0.01%)",
+    "challenge": "改变尾部假设一个数量级，看结论是否翻转。低频样本无法单独确定精确概率。"
+  },
+  "peter_lynch:entry:001": {
+    "when": "盈利增长率 (G) > 20% AND PE < 盈利增长率 (即 PEG < 1) AND 负债率 < 30%",
+    "challenge": "低基数反弹会夸大增长。将盈利按完整周期平滑后重算 PEG。"
+  },
+  "peter_lynch:entry:002": {
+    "when": "某公司是“稳定增长股” (Stalwart) AND 股价涨幅已达 50% AND PEG 接近 2.0",
+    "challenge": "若每股利润同步提高，股价涨幅本身未必代表估值扩张。"
+  },
+  "peter_lynch:entry:003": {
+    "when": "公司账面现金 > 负债 AND 现金/股价比例 > 30%",
+    "challenge": "受限现金、客户备付金或境外税费可能减少股东可动用的现金。"
+  },
+  "peter_lynch:entry:005": {
+    "when": "机构持股比例从 < 10% 增长到 > 60% AND 股价已反映此利好",
+    "challenge": "指数纳入可被动抬高机构占比，未必反映主动投资者观点。"
+  },
+  "qiu_guolu:exit:001": {
+    "when": "行业CR3 > 50% AND 龙头市占率持续提升",
+    "challenge": "行业集中仍可能伴随价格战。查份额增长是否靠持续降价换取。"
+  },
+  "qiu_guolu:exit:002": {
+    "when": "行业CR3 < 30% AND 玩家众多",
+    "challenge": "全国份额分散的行业可能存在地方垄断。按客户可达市场重算集中度。"
+  },
+  "qiu_guolu:exit:004": {
+    "when": "公司有渠道优势 AND 竞争对手3年内无法复制",
+    "challenge": "渠道合同若可随时终止，竞争者无需复制网络即可取得相同入口。"
+  },
+  "qiu_guolu:exit:006": {
+    "when": "PE > 30x AND 增速 < 30%",
+    "challenge": "成熟企业若维持高现金转化，单看增长与市盈率的比较可能低估分红价值。"
+  },
+  "qiu_guolu:exit:007": {
+    "when": "PE < 15x AND ROE > 15% AND 护城河完好",
+    "challenge": "高杠杆也能推高 ROE。分解利润率、周转率和权益乘数。"
+  },
+  "qiu_guolu:exit:008": {
+    "when": "股价因短期利空下跌 > 30% AND 长期逻辑未变",
+    "challenge": "将利空延长两个会计期重算现金缺口，核验公司能否等到经营恢复。"
+  },
+  "ray_dalio:risk_management:001": {
+    "when": "观察到信贷扩张速度远超生产率增长 AND 债务利息支出占总收入比例 > 20%",
+    "challenge": "总量利息负担会掩盖部门差异。分开观察借款人偿债与债权人收入。"
+  },
+  "ray_dalio:risk_management:002": {
+    "when": "央行开始大规模印钞 (QE) AND 实际利率 (Real Rates) < 0",
+    "challenge": "银行若收紧放贷，基础货币扩张未必带动私人信用。核查贷款需求和标准。"
+  },
+  "ray_dalio:risk_management:003": {
+    "when": "组合中各资产贡献的风险 (波动率) 不均衡 (例如股票贡献了 90% 的波动)",
+    "challenge": "历史协方差可能在冲击时翻转。用股债同跌情景重算各项风险贡献。"
+  },
+  "robert_kiyosaki:entry:003": {
+    "when": "某项房地产交易能利用 1031 延迟纳税或获得政府税收抵免",
+    "challenge": "只有满足特定法域及交易条件才可能递延。先算不含税惠的现金回报，再向专业人士核实。"
+  },
+  "robert_kiyosaki:risk_management:001": {
+    "when": "资产负债率导致每月现金流无法覆盖 3 个月以上的运营支出",
+    "challenge": "月度净额可能掩盖集中付款。用逐周现金流检查租金空置和维修支出。"
+  },
+  "seth_klarman:other:001": {
+    "when": "价格 < 保守清算价值 (Liquidation Value) 的 70% OR 价格 < 保守 DCF 估值的 60%",
+    "challenge": "清算折价可能被优先债权、处置费和等待成本吃掉。先算普通股实际可得额。"
+  },
+  "seth_klarman:other:002": {
+    "when": "估值依赖于乐观的增长假设或永久性高利润率",
+    "challenge": "若悲观现金流里已扣除利润下滑，再机械折价会把同一风险计算两次。"
+  },
+  "seth_klarman:entry:002": {
+    "when": "危机爆发且优质资产出现 40% 以上的无差别跌幅",
+    "challenge": "危机中融资依赖度不同。用无新增融资情景验证资产能否活到复苏。"
+  },
+  "stanley_druckenmiller:risk_management:002": {
+    "when": "观察到美联储开始 QT (缩表) AND 财政部 TGA 账户余额增加 (抽走流动性)",
+    "challenge": "缩表可能被其他流动性变化抵消。核对银行准备金和融资利差，勿由单一信号推仓位。"
+  },
+  "stanley_druckenmiller:risk_management:003": {
+    "when": "市场处于加息末期 AND 观察到收益率曲线 (2y-10y) 深度倒挂",
+    "challenge": "曲线倒挂能延续很久。对照期限溢价和信用数据，避免把它用作精确时钟。"
+  },
+  "stanley_druckenmiller:exit:001": {
+    "when": "宏观逻辑、流动性趋势和技术走势三者共振 (Confluence)",
+    "challenge": "三项信号若都来自同一次价格上涨，只提供一份信息。先验证独立性及最大损失。"
+  },
+  "stanley_druckenmiller:exit:002": {
+    "when": "建立头寸后，市场走势与判断相反且亏损超过 5%",
+    "challenge": "相同百分比可能是日常波动，也可能是永久损失。检查原论点和成交滑点。"
+  },
+  "warren_buffett:entry:001": {
+    "when": "股东盈余收益率 (Owner Earnings / Market Cap) > 10年期国债收益率 + 4% AND 护城河评级为“宽 (Wide)”",
+    "challenge": "若维持性资本支出被低估，用股东盈余算出的收益率优势可能消失。"
+  },
+  "warren_buffett:entry:002": {
+    "when": "股价 < 内在价值的 70% (提供 30% 安全边际)",
+    "challenge": "估值从 100 下修到 65，买价 70 已经高于新估值。分开记录买价与估值修订。"
+  },
+  "warren_buffett:entry:003": {
+    "when": "过去 10 年 ROIC 平均 > 15% AND 营收增速 > 5% AND PE < 15",
+    "challenge": "历史回报率无法保证新增项目同样赚钱。核算新增利润与增量投入。"
+  },
+  "warren_buffett:entry:005": {
+    "when": "遭遇非基本面引起的股价 30%+ 暴跌 (如指数调整、暂时性负面新闻) AND 检查护城河未损",
+    "challenge": "若降价源于续约恶化，不能把下跌归于指数调仓。比对公告与客户流失的时间线。"
+  },
+  "warren_buffett:entry:009": {
+    "when": "净现金 (Net Cash) 占市值比例 > 20%",
+    "challenge": "先扣受限现金、运营最低余额及回购承诺，再判断净现金能否分配。"
+  },
+  "warren_buffett:entry:012": {
+    "when": "公司的维持性资本支出占折旧比例长期 < 80%",
+    "challenge": "延迟维修也会让当期资本支出偏低。对照设备年龄和未来大修计划。"
+  },
+  "warren_buffett:exit:002": {
+    "when": "估值 > 内在价值的 150% (透支未来 10 年增长)",
+    "challenge": "内在价值可能随盈利上修。基于同一时点的估值区间和处置税费比较。"
+  },
+  "warren_buffett:exit:010": {
+    "when": "核心业务的毛利率出现持续 3 年以上的下滑",
+    "challenge": "业务组合改变会压低合并毛利率。先在相同产品和汇率口径下比对。"
+  },
+  "warren_buffett:risk_management:001": {
+    "when": "债务总额 / 股东盈余 > 5 倍",
+    "challenge": "同样的债务倍数在短期浮息债和长期固定债下含义不同。列出再融资缺口。"
+  },
+  "warren_buffett:risk_management:003": {
+    "when": "公司利润高度依赖单一客户或单一供应商",
+    "challenge": "客户集中若有最低采购承诺，实际损失可能远低于统一折价。检查可执行条款。"
+  },
+  "warren_buffett:risk_management:005": {
+    "when": "市场处于整体过热状态 (巴菲特指标：股市总市值 / GDP > 150%)",
+    "challenge": "海外收入占比变化会影响总市值与本地 GDP 的对应关系。比较同口径历史区间。"
+  },
+  "warren_buffett:risk_management:007": {
+    "when": "员工期权稀释每年 > 2%",
+    "challenge": "若每股数据已用完全摊薄股数，避免再按同一批期权重复扣减。"
+  },
+  "warren_buffett:risk_management:016": {
+    "when": "估值假设中的贴现率低于 10% (除非是极度稳健的公用事业)",
+    "challenge": "折现率应与币种、期限和现金流风险匹配。列出多组参数，不将 10% 归为个人铁律。"
+  },
+  "warren_buffett:risk_management:017": {
+    "when": "公司的商誉 (Goodwill) 占总资产比例 > 50%",
+    "challenge": "商誉占比不能单独预测损失。用被收购业务的实际回报对照当初假设。"
+  }
+}

@@ -22,7 +22,7 @@ def load_yaml(path: Path) -> Any:
 
 def dump_json(path: Path, obj: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as f:
+    with path.open("w", encoding="utf-8", newline="\n") as f:
         json.dump(obj, f, ensure_ascii=False, indent=2, sort_keys=True)
         f.write("\n")
 
@@ -41,7 +41,7 @@ def read_text(path: Path) -> str:
 
 def write_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
+    path.write_bytes(content.encode("utf-8"))
 
 
 def normalize_newlines(s: str) -> str:
@@ -83,6 +83,3 @@ def is_probably_regex_token(tok: str) -> bool:
         if ch in meta:
             return True
     return False
-
-
-

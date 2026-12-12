@@ -38,6 +38,9 @@ related_investors:
 
 # Seth Klarman 投资框架：安全边际与复杂性博弈
 
+> **投资方法 · 阅读边界**　[Baupost 投资理念](https://www.baupost.com/investment_philosophy)
+> 从具体资产的错误定价切入。假设市场关闭一年，再看融资与到期安排是否容许等到价值实现。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "投资是逆向思考与计算器的结合。" —— 塞斯·卡拉曼
 
 ## 📋 卡拉曼价值工具箱 (The Value Toolbox)

@@ -35,6 +35,9 @@ related_investors:
 
 # Cliff Asness 投资框架：因子溢价、价值与动量
 
+> **投资方法 · 阅读边界**　[Asness、Moskowitz 与 Pedersen · Value and Momentum Everywhere](https://www.aqr.com/insights/research/journal-article/value-and-momentum-everywhere)
+> 跨市场结果应先看资产类别、样本与共同风险，再比较因子组合。把换手、冲击和融资费扣掉后，溢价还剩多少？ 下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "因子投资就像在下雨天收割：有时候你会淋湿，但长期来看，水桶总是满的。" —— 克利夫·阿斯内斯
 
 ## 📋 阿斯内斯因子工具箱 (The Factor Toolkit)

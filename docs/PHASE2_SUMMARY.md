@@ -41,8 +41,8 @@
 
 ### 📁 交付文件
 
-- [`services/realtime_data.py`](file:///d:/Project_dev/investment-masters-handbook/services/realtime_data.py) - 核心管道
-- [`docs/REALTIME_DATA_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/REALTIME_DATA_GUIDE.md) - 使用指南
+- [`services/realtime_data.py`](../services/realtime_data.py) - 核心管道
+- [`docs/REALTIME_DATA_GUIDE.md`](REALTIME_DATA_GUIDE.md) - 使用指南
 
 ### 🔧 核心功能
 
@@ -108,9 +108,9 @@ inflation = pipeline.get_inflation()
 
 ### 📁 交付文件
 
-- [`agents/multi_agent_system.py`](file:///d:/Project_dev/investment-masters-handbook/agents/multi_agent_system.py) - 核心系統
-- [`docs/MULTI_AGENT_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/MULTI_AGENT_GUIDE.md) - 使用指南
-- [`examples/toy_example_multi_agent.py`](file:///d:/Project_dev/investment-masters-handbook/examples/toy_example_multi_agent.py) - 測試示例
+- [`agents/multi_agent_system.py`](../agents/multi_agent_system.py) - 核心系統
+- [`docs/MULTI_AGENT_GUIDE.md`](MULTI_AGENT_GUIDE.md) - 使用指南
+- [`examples/toy_example_multi_agent.py`](../examples/toy_example_multi_agent.py) - 測試示例
 
 ### 🔧 核心 Agent
 
@@ -180,9 +180,9 @@ print(f"建議倉位：{decision.portfolio_allocation.get('equity', 0):.1%}")
 
 ### 📁 交付文件
 
-- [`services/feedback_system.py`](file:///d:/Project_dev/investment-masters-handbook/services/feedback_system.py) - 核心系統
-- [`docs/FEEDBACK_SYSTEM_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/FEEDBACK_SYSTEM_GUIDE.md) - 使用指南
-- [`services/rag_service.py`](file:///d:/Project_dev/investment-masters-handbook/services/rag_service.py#L1370-L1460) - API 集成
+- [`services/feedback_system.py`](../services/feedback_system.py) - 核心系統
+- [`docs/FEEDBACK_SYSTEM_GUIDE.md`](FEEDBACK_SYSTEM_GUIDE.md) - 使用指南
+- [`services/rag_service.py`](../services/rag_service.py) - API 集成
 
 ### 🔧 核心組件
 
@@ -244,17 +244,17 @@ GET /api/feedback/report?days=7
 ### 📁 交付文件
 
 **核心代碼**:
-- [`services/backtest_platform.py`](file:///d:/Project_dev/investment-masters-handbook/services/backtest_platform.py) - 平台核心
+- [`services/backtest_platform.py`](../services/backtest_platform.py) - 平台核心
 
 **示例** (4 個):
-- [`examples/example_1_rag_backtest.py`](file:///d:/Project_dev/investment-masters-handbook/examples/example_1_rag_backtest.py) - RAG 增強型
-- [`examples/example_2_policy_gate_backtest.py`](file:///d:/Project_dev/investment-masters-handbook/examples/example_2_policy_gate_backtest.py) - Policy Gate 動態倉位
-- [`examples/example_3_multi_agent_backtest.py`](file:///d:/Project_dev/investment-masters-handbook/examples/example_3_multi_agent_backtest.py) - 多 Agent 協作
-- [`examples/example_4_feedback_driven_backtest.py`](file:///d:/Project_dev/investment-masters-handbook/examples/example_4_feedback_driven_backtest.py) - 反饋驅動
+- [`examples/example_1_rag_backtest.py`](../examples/example_1_rag_backtest.py) - RAG 增強型
+- [`examples/example_2_policy_gate_backtest.py`](../examples/example_2_policy_gate_backtest.py) - Policy Gate 動態倉位
+- [`examples/example_3_multi_agent_backtest.py`](../examples/example_3_multi_agent_backtest.py) - 多 Agent 協作
+- [`examples/example_4_feedback_driven_backtest.py`](../examples/example_4_feedback_driven_backtest.py) - 反饋驅動
 
 **文檔**:
-- [`docs/BACKTEST_PLATFORM_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/BACKTEST_PLATFORM_GUIDE.md) - 使用指南
-- [`docs/ADVANCED_BACKTEST_EXAMPLES.md`](file:///d:/Project_dev/investment-masters-handbook/docs/ADVANCED_BACKTEST_EXAMPLES.md) - 示例集
+- [`docs/BACKTEST_PLATFORM_GUIDE.md`](BACKTEST_PLATFORM_GUIDE.md) - 使用指南
+- [`docs/ADVANCED_BACKTEST_EXAMPLES.md`](ADVANCED_BACKTEST_EXAMPLES.md) - 示例集
 
 ### 🔧 核心功能
 
@@ -538,17 +538,17 @@ report = analyzer.generate_report(days=7)
 
 ### 階段 2 文檔
 
-1. [實時數據指南](file:///d:/Project_dev/investment-masters-handbook/docs/REALTIME_DATA_GUIDE.md)
-2. [多 Agent 系統指南](file:///d:/Project_dev/investment-masters-handbook/docs/MULTI_AGENT_GUIDE.md)
-3. [反饋系統指南](file:///d:/Project_dev/investment-masters-handbook/docs/FEEDBACK_SYSTEM_GUIDE.md)
-4. [回測平台指南](file:///d:/Project_dev/investment-masters-handbook/docs/BACKTEST_PLATFORM_GUIDE.md)
-5. [高級回測示例集](file:///d:/Project_dev/investment-masters-handbook/docs/ADVANCED_BACKTEST_EXAMPLES.md)
+1. [實時數據指南](REALTIME_DATA_GUIDE.md)
+2. [多 Agent 系統指南](MULTI_AGENT_GUIDE.md)
+3. [反饋系統指南](FEEDBACK_SYSTEM_GUIDE.md)
+4. [回測平台指南](BACKTEST_PLATFORM_GUIDE.md)
+5. [高級回測示例集](ADVANCED_BACKTEST_EXAMPLES.md)
 
 ### 階段 1 文檔
 
-1. [使用指南](file:///d:/Project_dev/investment-masters-handbook/docs/README_Usage.md)
-2. [投資人索引](file:///d:/Project_dev/investment-masters-handbook/docs/README_investors.md)
-3. [決策路由](file:///d:/Project_dev/investment-masters-handbook/docs/decision_router.md)
+1. [使用指南](README_Usage.md)
+2. [投資人索引](README_investors.md)
+3. [決策路由](../decision_router.md)
 
 ---
 

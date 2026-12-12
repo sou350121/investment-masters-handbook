@@ -38,6 +38,9 @@ related_investors:
 
 # Cathie Wood 投资框架：押注指数级增长的未来
 
+> **投资方法 · 阅读边界**　[ARK · Big Ideas 2026](https://research.ark-invest.com/hubfs/1_Download_Files_ARK-Invest/Big_Ideas/ARKInvest%20BigIdeas2026.pdf#page=3)
+> 把技术采用曲线拆成渗透率、单位成本、资本开支与利润分配。预测属于机构情景，需用后续实际数据复核。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "如果你关注过去，你就无法看清未来。" —— 凯瑟琳·伍德
 
 ## 📋 木头姐创新工具箱 (The Innovation Toolkit)

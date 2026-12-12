@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-from _utils import dump_json, load_yaml, repo_root, write_text
+from _utils import dump_json, load_yaml, read_text, repo_root, write_text
 from extract_decision_rules import extract_all
 
 
@@ -38,6 +38,30 @@ def _render_investor_table(idx):
     return header + body + "\n"
 
 
+def _audit(rules):
+    labels = {"formula_example": "有条件公式", "numeric_hypothesis": "含数字，待核",
+              "editorial": "编辑转述", "public_context": "公开行为观察"}
+    lines = ["# 逐条核查手册", "",
+             f"共 {len(rules)} 条。点编号回到原始条件行，点延伸阅读核查背景。含数字的待核项逐条附反例或检查办法，其余规则共用人物阅读提示。背景材料不能证明某个交易动作或阈值。", "",
+             "数字标记只筛选条件和动作中的阿拉伯数字，包括年份与序号。该标记不等于已证伪。无数字的规则也可能缺少实证。类型来自原有分组，用于兼容旧编号。", "",
+             "[使用示范](research-cases.md) · [完整机器可读索引](../config/decision_rules.generated.json)", ""]
+    previous = None
+    for i, r in enumerate(rules):
+        if previous != r["investor_id"]:
+            previous = r["investor_id"]
+            lines += [f"## [{previous}](../{r['source_file']})", "",
+                      f"[人物背景与延伸阅读]({r['reading_url']})", ""]
+        link = "https://github.com/sou350121/investment-masters-handbook/blob/main/"
+        link += f"{r['source_file']}?plain=1#L{r['source_line']}"
+        cond = r["when"].replace("<", "&lt;").replace(">", "&gt;")
+        lines.append(f"- [{r['rule_id']}]({link}) · {labels[r['evidence_level']]} · {cond}")
+        if r["challenge_scope"] == "rule":
+            lines.append(f"  - **反查**　{r['challenge']}")
+        if r is rules[-1] or r["investor_id"] != rules[i+1]["investor_id"]:
+            lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
 def main() -> int:
     root = repo_root()
     idx_path = root / "config" / "investor_index.yaml"
@@ -51,11 +75,16 @@ def main() -> int:
     rules = extract_all()
     dump_json(root / "config" / "decision_rules.generated.json", {"version": "1.0", "rules": rules})
 
+    write_text(root / "docs" / "rule-audit.md", _audit(rules))
+    # A standalone installation must not depend on a checkout or credentials.
+    bundle = root / "tools" / "investment-expert" / "references"
+    write_text(bundle / "query_text.py", read_text(root / "tools" / "query_text.py"))
+    import json
+    write_text(bundle / "rules.json", json.dumps({"rules": rules}, ensure_ascii=False,
+                                                separators=(",", ":"), sort_keys=True) + "\n")
     print("[generate] ok")
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
-

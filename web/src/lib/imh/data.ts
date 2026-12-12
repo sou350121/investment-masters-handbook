@@ -24,6 +24,11 @@ export interface Rule {
   when: string;
   then: string;
   because?: string;
+  evidence_level?: string;
+  challenge?: string;
+  reading_url?: string;
+  source_line?: number;
+  source_file?: string;
 }
 
 export async function getInvestors(): Promise<Investor[]> {

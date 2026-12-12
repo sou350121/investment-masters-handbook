@@ -19,7 +19,16 @@ jobs:
       - name: Install deps
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pyyaml
+          python -m pip install pyyaml pytest "httpx>=0.27,<1" "fastapi==0.128.0" "pydantic>=2,<3" "pandas>=2,<3" numpy yfinance aiohttp requests beautifulsoup4
+
+      - name: Offline research checks
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          HF_HUB_OFFLINE: "1"
+        run: |
+          python -m pytest -q -p no:cacheprovider tests scripts/test_research_contracts.py
+          python scripts/validate-docops.py
+          for f in examples/example_*.py; do python "$f"; done
 
       - name: Check links
         run: |
@@ -47,4 +56,26 @@ jobs:
           git status --porcelain
           test -z "$(git status --porcelain)" || (echo \"Generated artifacts differ. Run: python scripts/generate_artifacts.py\" && exit 1)
 
-
+  build-web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Check exported handbook and profile pages
+        working-directory: web
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build
+          test -s out/index.html
+          test -s out/investors/philip_fisher/index.html
+          test -s out/investors/john_bogle/index.html
+          test -s out/investors/berkshire_successors/index.html

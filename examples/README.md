@@ -1,5 +1,7 @@
 # Examples 使用示例
 
+先用[四个离线回测示例](../docs/ADVANCED_BACKTEST_EXAMPLES.md)检查成交、成本和数据边界。下方的向量检索另需模型及相关依赖。
+
 > 📚 **RAG 完整指南**：[../guides/rag_guide.md](../guides/rag_guide.md)
 
 ## 文件列表
@@ -55,4 +57,3 @@ messages = [
     {"role": "user", "content": "特斯拉值得买吗？"}
 ]
 ```
-

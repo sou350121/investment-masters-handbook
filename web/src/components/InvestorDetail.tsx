@@ -186,6 +186,21 @@ export default function InvestorDetail({
                           <Typography variant="body2" sx={{ fontStyle: 'italic' }}>{rule.because}</Typography>
                         </Box>
                       )}
+                      {rule.challenge && (
+                        <Box sx={{ borderLeft: 3, borderColor: 'divider', pl: 2, mt: 2 }}>
+                          <Typography component="strong" variant="body2" fontWeight={700}>
+                            {rule.evidence_level === 'numeric_hypothesis' ? '数字待核 · 反查'
+                              : rule.evidence_level === 'formula_example' ? '公式的适用条件'
+                              : rule.evidence_level === 'public_context' ? '公开资料的局限' : '手册转述 · 阅读边界'}
+                          </Typography>
+                          <Typography variant="body2" sx={{ my: 1 }}>{rule.challenge}</Typography>
+                          <Typography variant="caption">
+                            <a href={'https://github.com/sou350121/investment-masters-handbook/blob/main/' +
+                              rule.source_file + '?plain=1#L' + rule.source_line}>手册第 {rule.source_line} 行</a>
+                            {' · '}<a href={rule.reading_url}>背景阅读</a>　请另核对具体阈值和交易条件。
+                          </Typography>
+                        </Box>
+                      )}
                     </CardContent>
                   </Card>
                 ))}

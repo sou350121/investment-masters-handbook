@@ -35,6 +35,9 @@ related_investors:
 
 # Ed Thorp 投资框架：数学优势、套利与凯利分配
 
+> **投资方法 · 阅读边界**　[Thorp · The Kelly Criterion and the Stock Market，例 1](https://www.edwardothorp.com/wp-content/uploads/2016/11/TheKellyCriterionAndTheStockMarket.pdf#page=5)
+> 独立重复的等额输赢中，比例为 2p − 1。55% 得到 10%，60% 得到 20%。概率估计不可靠时，不能把算例直接当仓位。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "如果你不能量化你的优势，你就没有优势。" —— 爱德华·索普
 
 ## 📋 索普量化工具箱 (The Thorp Toolkit)
@@ -55,7 +58,7 @@ related_investors:
 
 ## 🚫 绝对禁止清单 (The NEVER List)
 - **绝不参与期望值为负的博弈 (Never Gamble)**：如果你没有数学上的优势，那就是在赌博。
-- **绝不下注超过凯利公式建议的比例**：过度下注会导致波动率指数级增长，最终必然走向破产。
+- **绝不下注超过凯利公式建议的比例**：超过模型最优比例会降低模型内的预期对数增长，实际损失取决于路径和杠杆。
 - **绝不在不理解概率分布的情况下使用杠杆**：杠杆是放大优势的，但如果你的优势是虚假的，杠杆就是自杀。
 - **绝不忽视“偏离度” (Standard Deviation)**：即使期望值为正，如果你的头寸无法支撑 3 个标准差以上的连续亏损，你也活不到赢的时候。
 - **绝不因为短期亏损而怀疑经过严格验证的数学模型**：除非数据证明基本假设已变。
@@ -63,7 +66,7 @@ related_investors:
 ---
 
 ## 📅 压力测试：黑天鹅与赌场关闭
-### 1. 1987 年“黑色星期三” (Black Monday)
+### 1. [1987 年 10 月 19 日“黑色星期一”](https://www.federalreservehistory.org/essays/stock-market-crash-of-1987) (Black Monday)
 - **反应**：极其冷静。
 - **动作**：由于普林斯顿-纽波特使用了严格的中性对冲策略，在那次崩盘中其资产几乎没有受损。
 - **教训**：真正的对冲应该在平时就做好，而不是在火灾发生时才买保险。
@@ -90,9 +93,9 @@ related_investors:
 
 ### 概率与下注规则 (Probability & Sizing)
 ```text
-IF 胜率 (p) > 55% AND 赔率 (b) 为 1:1
-   THEN 建议最大下注比例为 10% (全凯利)
-   BECAUSE 期望值为正，但需留出错误空间
+IF 独立重复、无成本、已知胜率 p 且净赔率为 1:1
+   THEN 以 f = 2p − 1 验算理论全凯利比例，禁止做空时负值取零
+   BECAUSE 二元等额收益模型的对数增长最优解为 p − (1 − p)，固定 10% 只对应 p = 55%
 
 IF 无法准确估计胜率或赔率
    THEN 将下注比例减半或更低 (Fractional Kelly)

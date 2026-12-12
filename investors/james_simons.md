@@ -35,6 +35,9 @@ related_investors:
 
 # James Simons 投资框架：数学、算法与无情绪执行
 
+> **投资方法 · 阅读边界**　[Simons Foundation 人物访谈与生平](https://www.simonsfoundation.org/news/simons-foundation-chair-jim-simons-on-his-career-in-mathematics/)
+> 公开材料支持用数据建模的研究路径。模型参数、交易成本和减仓阈值没有由这份材料公开，先做样本外检验。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "我们不雇用华尔街的人……我们雇用那些在科学领域有成就的人。" —— 詹姆斯·西蒙斯
 
 ## 📋 西蒙斯量化工具箱 (The Quant Toolkit)
@@ -100,7 +103,7 @@ IF 数据清洗后的信噪比 (Signal-to-Noise Ratio) 低于最小阈值
    BECAUSE 错误的信号输入会导致整个系统的资本分配出现偏差
 
 IF 模型的夏普比率 (Sharpe Ratio) 持续低于历史均值的 50%
-   THEN 触发自动减仓机制
+   THEN 复核样本量、策略容量和回撤来源，50% 只作检验假设
    BECAUSE 这通常意味着该特定的统计模式已被市场发现并被套利消失
 ```
 
@@ -111,7 +114,7 @@ IF 市场发生剧烈波动且直觉告诉你“现在应该卖出”
    BECAUSE 人的情绪是量化投资最大的敌手，系统化执行是成功的唯一保证
 
 IF 发现新的非传统数据源 (Alternative Data) 且具有预测性
-   THEN 投入无限资源进行清洗并将其与现有模型融合
+   THEN 先做小样本、可复核的增量信息与合规成本评估
    BECAUSE 信息差是 Alpha 的核心来源
 
 IF 单笔交易的市场冲击 (Market Impact) 超过预期获利的 30%

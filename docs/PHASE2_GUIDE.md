@@ -316,12 +316,12 @@ initialize_pipeline()
 
 | 文档 | 用途 |
 |------|------|
-| [`PHASE2_SUMMARY.md`](file:///d:/Project_dev/investment-masters-handbook/docs/PHASE2_SUMMARY.md) | 阶段 2 完整总结 |
-| [`REALTIME_DATA_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/REALTIME_DATA_GUIDE.md) | 实时数据详细指南 |
-| [`MULTI_AGENT_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/MULTI_AGENT_GUIDE.md) | 多 Agent 系统详解 |
-| [`FEEDBACK_SYSTEM_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/FEEDBACK_SYSTEM_GUIDE.md) | 反馈系统使用指南 |
-| [`BACKTEST_PLATFORM_GUIDE.md`](file:///d:/Project_dev/investment-masters-handbook/docs/BACKTEST_PLATFORM_GUIDE.md) | 回测平台完整指南 |
-| [`ADVANCED_BACKTEST_EXAMPLES.md`](file:///d:/Project_dev/investment-masters-handbook/docs/ADVANCED_BACKTEST_EXAMPLES.md) | 4 个高级示例详解 |
+| [`PHASE2_SUMMARY.md`](PHASE2_SUMMARY.md) | 阶段 2 完整总结 |
+| [`REALTIME_DATA_GUIDE.md`](REALTIME_DATA_GUIDE.md) | 实时数据详细指南 |
+| [`MULTI_AGENT_GUIDE.md`](MULTI_AGENT_GUIDE.md) | 多 Agent 系统详解 |
+| [`FEEDBACK_SYSTEM_GUIDE.md`](FEEDBACK_SYSTEM_GUIDE.md) | 反馈系统使用指南 |
+| [`BACKTEST_PLATFORM_GUIDE.md`](BACKTEST_PLATFORM_GUIDE.md) | 回测平台完整指南 |
+| [`ADVANCED_BACKTEST_EXAMPLES.md`](ADVANCED_BACKTEST_EXAMPLES.md) | 4 个高级示例详解 |
 
 ---
 

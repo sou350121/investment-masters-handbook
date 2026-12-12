@@ -3,21 +3,13 @@ Investment Masters Handbook - 精簡實時數據管道
 
 只獲取項目必需的宏觀和市場數據，避免冗餘數據
 
-核心數據需求 (基於 Policy Gate 和 Ensemble):
-1. 市場波動率：VIX
-2. 通膨指標：CPI、PCE
-3. 利率：聯邦基金利率、國債收益率
-4. 市場估值：S&P500 本益比
-5. 市場情緒：新聞標題 (可選)
-
-數據更新頻率:
-- VIX: 每 5 分鐘 (市場時段)
-- 利率：每日
-- 通膨：每月
-- 估值：每日
+按需取得 VIX、CPI 和利率資料。缺少可核實本益比時不填值。
+時效取決於觀察日期及快取期限，模組不會自行建立排程。
 """
 
 import asyncio
+import math
+from datetime import date
 import aiohttp
 from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional
@@ -42,6 +34,7 @@ class RealTimeDataPipeline:
         
         # API Keys (從環境變量讀取)
         self.fred_api_key = os.getenv("FRED_API_KEY")
+        self.observations = {}
         self.yahoo_finance_enabled = True  # yfinance 不需要 API key
         
         # 數據緩存
@@ -50,7 +43,7 @@ class RealTimeDataPipeline:
     
     async def start(self):
         """啟動數據管道"""
-        self.session = aiohttp.ClientSession()
+        self.session = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10))
     
     async def stop(self):
         """停止數據管道"""
@@ -66,7 +59,6 @@ class RealTimeDataPipeline:
                 "vix": 15.2,
                 "inflation": 3.2,
                 "rates": 4.5,
-                "sp500_pe_ratio": 22.3,
                 ...
             }
         """
@@ -81,11 +73,15 @@ class RealTimeDataPipeline:
         inflation = await self.get_inflation_rate()
         if inflation is not None:
             features["inflation"] = inflation
+            features["inflation_yoy"] = inflation / 100
         
         # 3. 利率 - 高優先級
         rates = await self.get_federal_funds_rate()
         if rates is not None:
             features["rates"] = rates
+            change = self._get_from_cache("rate_change_3m_bps")
+            if change is not None:
+                features["rate_change_3m_bps"] = change
         
         # 4. 國債收益率 (可選)
         treasury_10y = await self.get_treasury_yield("10Y")
@@ -130,7 +126,9 @@ class RealTimeDataPipeline:
                     lambda: vix_data.history(period="1d")
                 )
                 if not history.empty:
-                    vix = history['Close'].iloc[-1]
+                    vix = float(history['Close'].iloc[-1])
+                    if not math.isfinite(vix) or vix <= 0:
+                        return None
                     self._save_to_cache("vix", vix, timedelta(minutes=5))
                     return vix
             
@@ -138,224 +136,120 @@ class RealTimeDataPipeline:
             return self._load_from_file("vix.json")
             
         except Exception as e:
-            print(f"⚠️ 獲取 VIX 失敗：{e}")
+            print("VIX unavailable")
             return self._load_from_file("vix.json")  # 降級：使用本地緩存
     
     # ============================================
     # 通膨數據
     # ============================================
-    async def get_inflation_rate(self) -> Optional[float]:
-        """
-        獲取通膨率 (CPI YoY)
-        
-        Returns:
-            通膨率，例如 3.2
-        """
-        # 嘗試從緩存讀取 (通膨數據月度更新，緩存 30 天)
-        cached = self._get_from_cache("inflation")
-        if cached is not None:
-            return cached
-        
-        if not self.fred_api_key:
-            # 無 API key 時使用默認值或本地緩存
-            return self._load_from_file("inflation.json")
-        
-        try:
-            # FRED API: CPIAUCSL (Consumer Price Index)
-            url = "https://api.stlouisfed.org/fred/series/observations"
-            params = {
-                "series_id": "CPIAUCSL",
-                "api_key": self.fred_api_key,
-                "file_type": "json",
-                "limit": 1
-            }
-            
-            async with self.session.get(url, params=params) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    if data.get("observations"):
-                        value = float(data["observations"][0]["value"])
-                        
-                        # 計算 YoY 通膨率 (需要對比一年前)
-                        params["observation_start"] = (datetime.now() - timedelta(days=365)).isoformat()
-                        async with self.session.get(url, params=params) as response_prev:
-                            if response_prev.status == 200:
-                                data_prev = await response_prev.json()
-                                if data_prev.get("observations"):
-                                    value_prev = float(data_prev["observations"][0]["value"])
-                                    inflation_yoy = ((value - value_prev) / value_prev) * 100
-                                    
-                                    self._save_to_cache("inflation", inflation_yoy, timedelta(days=30))
-                                    self._save_to_file("inflation.json", inflation_yoy)
-                                    return inflation_yoy
-            
-            return self._load_from_file("inflation.json")
-            
-        except Exception as e:
-            print(f"⚠️ 獲取通膨數據失敗：{e}")
-            return self._load_from_file("inflation.json")
-    
-    # ============================================
-    # 利率數據
-    # ============================================
-    async def get_federal_funds_rate(self) -> Optional[float]:
-        """
-        獲取聯邦基金利率
-        
-        Returns:
-            利率，例如 4.5
-        """
-        # 嘗試從緩存讀取 (利率變化不頻繁，緩存 7 天)
-        cached = self._get_from_cache("rates")
-        if cached is not None:
-            return cached
-        
-        if not self.fred_api_key:
-            return self._load_from_file("rates.json")
-        
-        try:
-            # FRED API: FEDFUNDS (Federal Funds Effective Rate)
-            url = "https://api.stlouisfed.org/fred/series/observations"
-            params = {
-                "series_id": "FEDFUNDS",
-                "api_key": self.fred_api_key,
-                "file_type": "json",
-                "limit": 1
-            }
-            
-            async with self.session.get(url, params=params) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    if data.get("observations"):
-                        rate = float(data["observations"][0]["value"])
-                        self._save_to_cache("rates", rate, timedelta(days=7))
-                        self._save_to_file("rates.json", rate)
-                        return rate
-            
-            return self._load_from_file("rates.json")
-            
-        except Exception as e:
-            print(f"⚠️ 獲取聯邦基金利率失敗：{e}")
-            return self._load_from_file("rates.json")
-    
-    async def get_treasury_yield(self, maturity: str = "10Y") -> Optional[float]:
-        """
-        獲取國債收益率
-        
-        Args:
-            maturity: 期限 ("10Y", "2Y", "3M" 等)
-        
-        Returns:
-            收益率，例如 4.2
-        """
-        series_map = {
-            "10Y": "DGS10",
-            "2Y": "DGS2",
-            "3M": "DGS3MO",
-            "30Y": "DGS30"
-        }
-        
-        series_id = series_map.get(maturity, "DGS10")
-        cache_key = f"treasury_{maturity}"
-        
-        # 嘗試從緩存讀取
-        cached = self._get_from_cache(cache_key)
-        if cached is not None:
-            return cached
-        
-        if not self.fred_api_key:
-            return self._load_from_file(f"treasury_{maturity}.json")
-        
+    async def _fred(self, series, *, monthly=False):
+        """Request newest observations, never forward-fill a missing month."""
+        if not self.fred_api_key or self.session is None:
+            return {}
+        params = dict(series_id=series, file_type="json", sort_order="desc",
+                      limit=24 if monthly else 14, api_key=self.fred_api_key)
         try:
             url = "https://api.stlouisfed.org/fred/series/observations"
-            params = {
-                "series_id": series_id,
-                "api_key": self.fred_api_key,
-                "file_type": "json",
-                "limit": 1
-            }
-            
-            async with self.session.get(url, params=params) as response:
-                if response.status == 200:
-                    data = await response.json()
-                    if data.get("observations"):
-                        value = float(data["observations"][0]["value"])
-                        self._save_to_cache(cache_key, value, timedelta(days=1))
-                        self._save_to_file(f"treasury_{maturity}.json", value)
-                        return value
-            
-            return self._load_from_file(f"treasury_{maturity}.json")
-            
-        except Exception as e:
-            print(f"⚠️ 獲取{maturity}國債收益率失敗：{e}")
-            return self._load_from_file(f"treasury_{maturity}.json")
-    
-    # ============================================
-    # 市場估值
-    # ============================================
-    async def get_sp500_pe_ratio(self) -> Optional[float]:
-        """
-        獲取 S&P500 本益比
-        
-        Returns:
-            本益比，例如 22.3
-        """
-        # 嘗試從緩存讀取 (每日更新)
-        cached = self._get_from_cache("sp500_pe")
-        if cached is not None:
-            return cached
-        
+            async with self.session.get(url, params=params, allow_redirects=False) as response:
+                if response.status != 200:
+                    return {}
+                payload = await response.json()
+            today = date.today()
+            rows = {}
+            for item in payload.get("observations", []):
+                try:
+                    obs = date.fromisoformat(item["date"])
+                    value = float(item["value"])
+                except (KeyError, ValueError, TypeError):
+                    continue
+                if not math.isfinite(value) or obs > today:
+                    continue
+                if obs in rows and rows[obs] != value:
+                    return {}
+                rows[obs] = value
+            if not rows or (today - max(rows)).days > (100 if monthly else 14):
+                return {}
+            return rows
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError, TypeError, AttributeError):
+            return {}
+
+    async def _macro(self, series, monthly=True):
+        key = f"fred_v2_{series}"
+        cached = self._get_from_cache(key)
+        if cached is None:
+            rows = await self._fred(series, monthly=monthly)
+            if not rows:
+                disk = self._load_from_file(key + ".json")
+                if not isinstance(disk, dict):
+                    return None
+                cached = disk
+            else:
+                latest = max(rows)
+                def earlier(n):
+                    y, m = divmod(latest.year * 12 + latest.month - 1 - n, 12)
+                    return rows.get(date(y, m + 1, 1))
+                value = rows[latest]
+                cached = dict(date=latest.isoformat(), fetched_at=datetime.now().isoformat(),
+                              value=value, change=None)
+                if series == "CPIAUCSL":
+                    prev = earlier(12)
+                    if prev is None or prev <= 0 or value <= 0:
+                        return None
+                    cached["value"] = round((value / prev - 1) * 100, 8)
+                elif series == "FEDFUNDS":
+                    prev = earlier(3)
+                    if prev is not None:
+                        cached["change"] = round((value - prev) * 100, 6)
+                self._save_to_cache(key, cached, self.cache_ttl)
+                try:
+                    self._save_to_file(key + ".json", cached)
+                except OSError:
+                    pass
         try:
-            # 使用 yfinance 獲取 S&P500 數據
-            import yfinance as yf
-            loop = asyncio.get_event_loop()
-            
-            spy = await loop.run_in_executor(
-                None,
-                lambda: yf.Ticker("SPY")
-            )
-            
-            # 獲取本益比 (需要計算)
-            # 簡化版：使用歷史數據估算
-            history = await loop.run_in_executor(
-                None,
-                lambda: spy.history(period="1mo")
-            )
-            
-            if not history.empty:
-                # 簡化估算 (實際應該使用 Shiller PE 或更精確的數據)
-                # 這裡僅作示範，建議使用 Multpl.com 或類似數據源
-                current_price = history['Close'].iloc[-1]
-                
-                # 使用過去 12 個月平均盈利估算
-                # 注意：這是簡化版，生產環境應使用更精確的數據源
-                estimated_pe = 20.0  # 默認值
-                
-                self._save_to_cache("sp500_pe", estimated_pe, timedelta(days=1))
-                self._save_to_file("sp500_pe.json", estimated_pe)
-                return estimated_pe
-            
-            return self._load_from_file("sp500_pe.json")
-            
-        except Exception as e:
-            print(f"⚠️ 獲取 S&P500 本益比失敗：{e}")
-            return self._load_from_file("sp500_pe.json")
-    
-    # ============================================
-    # 緩存管理
-    # ============================================
+            asof = date.fromisoformat(cached["date"])
+            value = float(cached["value"])
+            fetched = datetime.fromisoformat(cached["fetched_at"])
+            if (not math.isfinite(value) or not 0 <= (date.today()-asof).days <= (100 if monthly else 14)
+                    or not timedelta(0) <= datetime.now()-fetched < self.cache_ttl):
+                return None
+            if series == "FEDFUNDS":
+                self._cache.pop("rate_change_3m_bps", None)
+                if cached.get("change") is not None and math.isfinite(cached["change"]):
+                    self._save_to_cache("rate_change_3m_bps", cached["change"], self.cache_ttl)
+            self.observations[series] = {"observed": asof.isoformat(), "fetched": cached["fetched_at"]}
+            return value
+        except (KeyError, TypeError, ValueError):
+            return None
+
+    async def get_inflation_rate(self):
+        """Percentage points, e.g. 6 means 6%. Policy uses inflation_yoy=0.06."""
+        return await self._macro("CPIAUCSL")
+
+    async def get_federal_funds_rate(self):
+        return await self._macro("FEDFUNDS")
+
+    async def get_treasury_yield(self, maturity="10Y"):
+        series = {"10Y": "DGS10", "2Y": "DGS2", "3M": "DGS3MO", "30Y": "DGS30"}
+        if maturity not in series:
+            raise ValueError("unsupported maturity")
+        return await self._macro(series[maturity], monthly=False)
+
+    async def get_sp500_pe_ratio(self):
+        # No verified earnings source is connected. Do not fabricate a P/E.
+        return None
+
     def _get_from_cache(self, key: str) -> Optional[Any]:
         """從內存緩存讀取"""
         if key in self._cache:
             timestamp = self._cache_timestamps.get(key)
-            if timestamp and datetime.now() - timestamp < self.cache_ttl:
+            if timestamp and datetime.now() < timestamp:
                 return self._cache[key]
         return None
     
     def _save_to_cache(self, key: str, value: Any, ttl: timedelta):
         """保存到內存緩存"""
         self._cache[key] = value
-        self._cache_timestamps[key] = datetime.now()
+        self._cache_timestamps[key] = datetime.now() + min(ttl, self.cache_ttl)
     
     def _save_to_file(self, filename: str, data: Any):
         """保存到文件緩存"""
@@ -375,7 +269,7 @@ class RealTimeDataPipeline:
                     data = json.load(f)
                     # 檢查是否過期
                     timestamp = datetime.fromisoformat(data["timestamp"])
-                    if datetime.now() - timestamp < self.cache_ttl:
+                    if timedelta(0) <= datetime.now() - timestamp < self.cache_ttl:
                         return data["value"]
             except Exception:
                 pass

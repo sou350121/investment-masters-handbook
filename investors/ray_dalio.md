@@ -35,6 +35,9 @@ related_investors:
 
 # Ray Dalio 投资框架：透视“经济机器”与全天候配置
 
+> **投资方法 · 阅读边界**　[Dalio · How the Economic Machine Works](https://economicprinciples.org/downloads/ray_dalio__how_the_economic_machine_works__leveragings_and_deleveragings.pdf#page=4)
+> 把信贷带来的支出与生产率改进分开。若债务余额上升而偿债压力下降，要复核期限与利率，不能只看余额。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "如果你不感到痛苦，你就没有在学习。" —— 雷·达利奥
 
 ## 📋 达利奥宏观工具箱 (The Macro Toolkit)

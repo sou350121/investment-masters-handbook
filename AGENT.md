@@ -4,7 +4,7 @@
 
 ## 项目概述
 
-Investment Masters Handbook - 将 17 位传奇投资大师的智慧转化为可检索、可路由、可执行的 IF-THEN 规则。支持 RAG 检索、LLM System Prompt、AI Agent 决策、NOFX 量化交易集成。
+Investment Masters Handbook - 整理 28 位人物和 1 个团队的研究框架。IF-THEN 规则是可反查的研究假设，不能自动视为本人的交易指令。支持 RAG 检索、LLM System Prompt、AI Agent 决策、NOFX 量化交易集成。
 
 ## 技术栈
 
@@ -16,7 +16,7 @@ Investment Masters Handbook - 将 17 位传奇投资大师的智慧转化为可�
 
 ```
 investment-masters-handbook/
-├── investors/              # 17位投资大师详细框架 (.md)
+├── investors/              # 人物与团队研究框架 (.md)
 ├── config/                 # SSOT 配置文件
 │   ├── investor_index.yaml     # 投资人结构化索引
 │   ├── router_config.yaml      # 关键词路由配置
@@ -183,4 +183,3 @@ OI↓   │ ⚠️⚠️         │      │ 🔴🔴         │
 - `config/decision_rules.generated.json` 是自动生成的，不要手动编辑
 - 所有投资人数据以 `investor_index.yaml` 为 SSOT
 - 项目是纯知识库，无运行时服务
-

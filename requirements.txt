@@ -18,3 +18,7 @@ pandas>=2.0.0
 numpy>=1.24.0
 yfinance>=0.2.0
 
+# 数据下载与公开目录解析
+aiohttp>=3.9
+requests>=2.32
+beautifulsoup4>=4.12

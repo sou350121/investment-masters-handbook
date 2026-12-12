@@ -38,6 +38,9 @@ related_investors:
 
 # George Soros 投资框架：反身性与失衡博弈
 
+> **投资方法 · 阅读边界**　[Soros · One Way to Stop Bear Raids](https://www.georgesoros.com/2009/03/23/one_way_to_stop_bear_raids/)
+> 反身性需要一条能检验的反馈路径。例如股价下跌抬高融资成本，融资受限再影响经营。若融资仍充裕，这条解释就变弱。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "我之所以富有，是因为我知道自己什么时候错了。" —— 乔治·索罗斯
 
 ## 📋 索罗斯决策工具箱 (The Reflexivity Toolkit)

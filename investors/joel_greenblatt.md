@@ -38,6 +38,9 @@ related_investors:
 
 # Joel Greenblatt 投资框架：神奇公式与特殊情况
 
+> **投资方法 · 阅读边界**　[Wiley · The Little Book That Beats the Market](https://www.wiley.com/en-us/shop/general-finance-investments/the-little-book-that-beats-the-market-p-9780470893661)
+> 先统一企业价值、负债与经营资本口径。用同业和跨期样本检查排名对周期利润的敏感度。下文条件和动作是手册整理，除明确标注的公式外，不视为本人指令。
+
 > "买入好公司 (高资本回报率) 且价格便宜 (高盈余收益率)，长期来看你几乎不可能亏钱。" —— 乔尔·格林布拉特
 
 ## 📋 格林布拉特决策速读卡 (Public Facts)
@@ -105,4 +108,3 @@ IF 发现某特殊情况投资机会 (如重组) 的逻辑极其复杂且无法�
    THEN 即使传闻中的收益巨大，也应选择放弃或仅极小规模参与
    BECAUSE 特殊情况投资应寻找“一眼可见”的逻辑错位，而非赌博式的预测
 ```
-

@@ -1,4 +1,5 @@
 import re
+import json
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -114,7 +115,9 @@ def extract_from_investor_md(path: Path) -> List[Dict[str, Any]]:
     in_code_block = False
     current_block_lines = []
 
-    for line in relevant_lines:
+    source_offset = len(text.splitlines()) - len(relevant_lines) + 1
+    note = re.search(r"^> \*\*.*阅读边界.*?\]\((https://\S+)\)\s*\n> (.+)$", text, re.M)
+    for lineno, line in enumerate(relevant_lines, source_offset):
         trimmed = line.strip()
         
         # Header detection
@@ -153,7 +156,14 @@ def extract_from_investor_md(path: Path) -> List[Dict[str, Any]]:
                 triples = _parse_rule_block(code_content)
                 if triples:
                     per_kind_counter.setdefault(kind, 0)
-                    for when, then, because in triples:
+                    positions = [(lineno - len(current_block_lines) + i, m[1].strip())
+                                 for i, raw in enumerate(current_block_lines)
+                                 if (m := RE_IF.match(raw.strip()))]
+                    if len(positions) != len(triples) or not note:
+                        raise ValueError(f"Check rule blocks and reading context in {path.name} at L{lineno}")
+                    for (when, then, because), (pos, first) in zip(triples, positions):
+                        if not when.startswith(first):
+                            raise ValueError(f"Ambiguous rule at {path.name}:{pos}")
                         per_kind_counter[kind] += 1
                         rid = _stable_rule_id(investor_id, kind, per_kind_counter[kind])
                         extracted.append(
@@ -164,8 +174,20 @@ def extract_from_investor_md(path: Path) -> List[Dict[str, Any]]:
                                 when=when,
                                 then=then,
                                 because=because,
-                                source_file=str(path.relative_to(repo_root())),
+                                source_file=path.relative_to(repo_root()).as_posix(),
                             )
+                        )
+                        level = "editorial"
+                        if rid == "ed_thorp:other:001" and "2p − 1" in then:
+                            level = "formula_example"
+                        elif re.search(r"\d", when + then):
+                            level = "numeric_hypothesis"
+                        elif investor_id in ("donald_trump", "nancy_pelosi"):
+                            level = "public_context"
+                        extracted[-1].update(
+                            source_line=pos, evidence_level=level,
+                            reading_url=note[1],
+                            challenge=note[2].split("下文条件")[0].strip(),
                         )
             continue
             
@@ -179,6 +201,7 @@ def extract_all():
     root = repo_root()
     out = []
     seen_ids = set()
+    checks = json.loads(read_text(root / "config" / "rule_challenges.json"))
 
     for md in sorted((root / "investors").glob("*.md")):
         rules = extract_from_investor_md(md)
@@ -196,6 +219,13 @@ def extract_all():
                 rid = new_rid
                 r["rule_id"] = rid
                 
+            # Match the condition as well as the ID. Editorial edits can move rule numbers.
+            check = checks.get(rid)
+            if check and check["when"] == r["when"]:
+                r["challenge"] = check["challenge"]
+                r["challenge_scope"] = "rule"
+            else:
+                r["challenge_scope"] = "profile"
             seen_ids.add(rid)
             out.append(r)
 

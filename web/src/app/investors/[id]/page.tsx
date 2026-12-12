@@ -10,9 +10,9 @@ export async function generateStaticParams() {
 export default async function InvestorPage({ 
   params 
 }: { 
-  params: { id: string } 
+  params: Promise<{ id: string }>
 }) {
-  const { id } = params;
+  const { id } = await params;
   const investor = await getInvestorById(id);
   
   if (!investor) {
