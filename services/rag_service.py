@@ -74,7 +74,7 @@ VECTORSTORE_STATUS: Dict[str, Any] = {
 }
 def _index_version(root):
     # Changes to evidence must not silently reuse a previous set of citations.
-    digest = hashlib.sha256(b"research-source-v1")
+    digest = hashlib.sha256(b"research-source-v2")
     for source in [root / "config" / "decision_rules.generated.json",
                    *sorted((root / "investors").glob("*.md"))]:
         digest.update(source.name.encode("utf8"))
@@ -135,6 +135,8 @@ def _get_vectorstore_doc_count(vs: Any) -> Optional[int]:
     """
     if vs is None:
         return None
+    if getattr(vs, "backend", None) == "numpy":
+        return vs.count
     try:
         col = getattr(vs, "_collection", None)
         if col is not None and hasattr(col, "count"):
@@ -825,11 +827,11 @@ async def rag_ensemble(req: EnsembleRequest, authorization: Optional[str] = Head
     except LLMBridgeError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except ValueError as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=502, detail="Committee response failed validation") from e
     except Exception as e:
-        print(f"Ensemble error: {e}")
-        print(traceback.format_exc())
-        raise HTTPException(status_code=500, detail=f"ensemble llm error: {e}")
+        raise HTTPException(status_code=503, detail="Committee service unavailable") from e
+
+
 @app.on_event("startup")
 async def startup_event():
     global vectorstore, vectorstore_init_task
@@ -837,34 +839,39 @@ async def startup_event():
         vectorstore = None
         VECTORSTORE_STATUS["state"] = "disabled"
         return
-    # IMPORTANT: do not block app startup on vectorstore init.
+    # Do not block app startup on the embedding model.
     # We start the server quickly (so the web UI is visible), then init vectorstore in background.
-    print(f"正在初始化 RAG 服务（后台加载向量库），持久化目录: {PERSIST_DIR}")
+    print("正在初始化本地检索服务")
 
     async def _init_vectorstore_bg():
         global vectorstore, VECTORSTORE_STATUS
 
         def _sync_init():
-            vs = None
+            backend = os.getenv("IMH_VECTOR_BACKEND", "auto").lower()
+            if backend not in {"numpy", "chroma", "auto"}:
+                raise ValueError("IMH_VECTOR_BACKEND must be auto, numpy or chroma")
+            docs = split_investor_documents(load_investor_documents())
+            rules = load_decision_rules()
+            people = {d.metadata["investor_id"] for d in docs}
+            if not docs or not rules or people != {r.metadata["investor_id"] for r in rules}:
+                raise ValueError("Handbook and decision-rule coverage differ")
+            all_docs = docs + rules
+            if backend == "auto":
+                backend = "numpy" if os.name == "nt" else "chroma"
+            VECTORSTORE_STATUS.update(backend=backend, expected_count=len(all_docs), rule_count=len(rules))
+            if backend == "numpy":
+                from tools.local_vectors import LocalVectors
+                return LocalVectors(all_docs, PERSIST_DIR)
             marker = Path(PERSIST_DIR) / "ready.txt"
             if marker.is_file():
-                print("发现已持久化的向量库，正在加载...")
-                try:
-                    vs = load_vectorstore(PERSIST_DIR)
-                    print("向量库加载成功!")
-                    return vs
-                except Exception as e:
-                    print(f"加载失败: {e}，将重新构建...")
-                    vs = None
-
-            print("正在构建新的向量库（这可能需要一些时间）...")
-            investor_docs = load_investor_documents()
-            investor_docs = split_investor_documents(investor_docs)
-            rule_docs = load_decision_rules()
-            all_docs = investor_docs + rule_docs
-            vs = create_vectorstore(all_docs, PERSIST_DIR)
+                vs = load_vectorstore(PERSIST_DIR)
+            else:
+                vs = create_vectorstore(all_docs, PERSIST_DIR)
+            if _get_vectorstore_doc_count(vs) != len(all_docs):
+                raise ValueError("Chroma row count does not match sources")
+            if not query_vectorstore(vs, rules[0].page_content, k=1, filter_dict={"source_type":"rule"}):
+                raise ValueError("Chroma probe returned no evidence")
             marker.write_text("complete\n", encoding="utf8")
-            print("向量库构建并保存成功!")
             return vs
 
         delay = 1.0
@@ -874,7 +881,16 @@ async def startup_event():
             VECTORSTORE_STATUS["last_attempt_ts"] = time.time()
             VECTORSTORE_STATUS["next_retry_in_s"] = None
             try:
-                vectorstore = await asyncio.to_thread(_sync_init)
+                loading = asyncio.create_task(asyncio.to_thread(_sync_init))
+                try:
+                    vectorstore = await asyncio.shield(loading)
+                except asyncio.CancelledError:
+                    # Close any encoder that finished while the app was shutting down.
+                    value = await loading
+                    if hasattr(value, "close"):
+                        await asyncio.to_thread(value.close)
+                    raise
+                VECTORSTORE_STATUS["cache"] = getattr(vectorstore, "cache", None)
                 VECTORSTORE_STATUS["state"] = "ready"
                 VECTORSTORE_STATUS["last_success_ts"] = time.time()
                 VECTORSTORE_STATUS["last_error"] = None
@@ -885,15 +901,33 @@ async def startup_event():
                 # keep service up, but mark vectorstore as unavailable
                 vectorstore = None
                 VECTORSTORE_STATUS["state"] = "failed"
-                VECTORSTORE_STATUS["last_error"] = f"{type(e).__name__}: {e}"
+                VECTORSTORE_STATUS["last_error"] = type(e).__name__
+                if isinstance(e, (ImportError, ValueError, FileNotFoundError)):
+                    print("Vector initialization needs configuration or local model files:", type(e).__name__)
+                    return
                 VECTORSTORE_STATUS["next_retry_in_s"] = delay
-                print(f"向量库初始化失败（将重试，服务仍可用）：{type(e).__name__}: {e}")
-                print(traceback.format_exc())
+                print(f"向量库初始化失败，稍后重试：{type(e).__name__}")
                 await asyncio.sleep(delay)
                 delay = min(delay * 2.0, 60.0)
 
     if vectorstore_init_task is None or vectorstore_init_task.done():
         vectorstore_init_task = asyncio.create_task(_init_vectorstore_bg())
+
+@app.on_event("shutdown")
+async def stop_vectors():
+    global vectorstore, vectorstore_init_task
+    task, vectorstore_init_task = vectorstore_init_task, None
+    if task is not None and not task.done():
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    previous, vectorstore = vectorstore, None
+    if hasattr(previous, "close"):
+        await asyncio.to_thread(previous.close)
+    VECTORSTORE_STATUS["state"] = "stopped"
+
 
 @app.get("/health")
 async def health():
@@ -918,6 +952,8 @@ async def health():
         "status": "ok",
         "search_mode": "hybrid" if vectorstore is not None else "text",
         "vectorstore_ready": vectorstore is not None,
+        "vector_backend": VECTORSTORE_STATUS.get("backend") if vectorstore is not None else None,
+        "committee_configured": LLMBridge().is_configured(),
         "vectorstore_doc_count": doc_count,
         "vectorstore_status": VECTORSTORE_STATUS,
         "persist_dir": PERSIST_DIR,
@@ -1332,7 +1368,10 @@ async def policy_gate(req: PolicyGateRequest, auto_fill_features: bool = True):
         pass
 
     try:
-        results = query_vectorstore(vectorstore, query_text, k=req.top_k_rule_hits, filter_dict={"source_type": "rule"})
+        results = await asyncio.to_thread(query_vectorstore, vectorstore, query_text,
+                                          k=req.top_k_rule_hits, filter_dict={"source_type": "rule"})
+        if not results:
+            raise HTTPException(status_code=503, detail="No verified risk evidence available")
         rule_hits: List[EvidenceItem] = []
         for doc, score in results:
             rule_hits.append(
@@ -1342,8 +1381,10 @@ async def policy_gate(req: PolicyGateRequest, auto_fill_features: bool = True):
                     similarity_estimate=round(1 - score, 4),
                 )
             )
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"policy gate rag error: {e}")
+        raise HTTPException(status_code=503, detail="Risk evidence unavailable") from e
 
     # Human-friendly narrative
     md_lines = []

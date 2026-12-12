@@ -7,6 +7,11 @@ from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class LLMBridgeError(RuntimeError):
     pass
 
@@ -55,6 +60,11 @@ class LLMConfig:
             or "https://api.openai.com/v1"
         ).strip()
 
+        if provider == "deepseek":
+            # A provider-specific key must never be sent to another base URL.
+            api_key = (os.getenv("DEEPSEEK_API_KEY") or os.getenv("LLM_API_KEY") or "").strip()
+            base_url = "https://api.deepseek.com"
+
         # nofx-style: allow suffix '#' to indicate full URL
         use_full_url = False
         if base_url.endswith("#"):
@@ -62,6 +72,9 @@ class LLMConfig:
             use_full_url = True
 
         model = (os.getenv("LLM_MODEL") or os.getenv("AI_MODEL") or "gpt-4o-mini").strip()
+
+        if provider == "deepseek":
+            model = os.getenv("LLM_MODEL") or "deepseek-flash"
 
         def _f(name: str, default: float) -> float:
             v = os.getenv(name)
@@ -87,11 +100,11 @@ class LLMConfig:
             base_url=base_url,
             model=model,
             # Story S-0004 target: keep default latency under 5s (users can override via env).
-            timeout_s=_f("LLM_TIMEOUT_S", 5.0),
+            timeout_s=_f("LLM_TIMEOUT_S", 60.0 if provider == "deepseek" else 5.0),
             max_retries=_i("LLM_MAX_RETRIES", 1),
             retry_wait_base_s=_f("LLM_RETRY_WAIT_BASE_S", 1.0),
             temperature=_f("LLM_TEMPERATURE", 0.2),
-            max_tokens=_i("LLM_MAX_TOKENS", 900),
+            max_tokens=_i("LLM_MAX_TOKENS", 2800 if provider == "deepseek" else 900),
             use_full_url=use_full_url,
         )
 
@@ -176,6 +189,9 @@ class LLMBridge:
             "messages": messages,
             "temperature": self.cfg.temperature,
         }
+        if self.cfg.provider == "deepseek":
+            body["thinking"] = {"type": "disabled"}
+            body["response_format"] = {"type": "json_object"}
         body[self._token_key()] = self.cfg.max_tokens
         return body
 
@@ -198,6 +214,9 @@ class LLMBridge:
         choices = parsed.get("choices") or []
         if not choices:
             raise LLMBridgeError("LLM response missing choices")
+        finish = choices[0].get("finish_reason")
+        if finish not in (None, "stop") or (self.cfg.provider == "deepseek" and finish != "stop"):
+            raise LLMBridgeError("Incomplete model response")
         msg = (choices[0].get("message") or {}).get("content")
         if not isinstance(msg, str):
             raise LLMBridgeError("LLM response missing message.content")
@@ -223,16 +242,12 @@ class LLMBridge:
         last_err: Optional[Exception] = None
         for attempt in range(1, max(1, self.cfg.max_retries) + 1):
             try:
-                with urllib.request.urlopen(req, timeout=self.cfg.timeout_s) as resp:
+                with urllib.request.build_opener(_NoRedirect).open(req, timeout=self.cfg.timeout_s) as resp:
                     raw = resp.read()
                 return self._parse_response(raw)
             except urllib.error.HTTPError as e:
-                # Non-200, read body if possible
-                try:
-                    detail = e.read().decode("utf-8", errors="ignore")
-                except Exception:
-                    detail = ""
-                last_err = LLMBridgeError(f"LLM HTTPError {e.code}: {detail}")
+                last_err = LLMBridgeError(f"LLM HTTPError {e.code}")
+                e.close()
                 # retry on 429/5xx
                 if e.code in (429, 500, 502, 503, 504) and attempt < self.cfg.max_retries:
                     time.sleep(self.cfg.retry_wait_base_s * attempt)
@@ -297,5 +312,3 @@ def extract_json_block(text: str) -> Tuple[Optional[Dict[str, Any]], str]:
             return None, text
 
     return None, text
-
-

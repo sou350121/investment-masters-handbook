@@ -19,6 +19,8 @@
 
 **第一次来**　从[虚构的软件公司](docs/research-cases.md)开始。最值得带走的是那张可以复制的复盘卡，尤其是最后一格「什么证据会让我改判」。
 
+**想看两个框架怎样交叉核查**　打开[费雪与卡拉曼的会诊复盘](docs/committee-review.md)。从同一组订单出发，一个查续约，另一个查股东最终能拿回多少钱。
+
 **已经在做研究**　看[索普的例子](investors/ed_thorp.md)，分清公式的前提与仓位假设。再用 [Trading Handbook](https://github.com/sou350121/Trading-Handbook/blob/main/foundations/evaluation-benchmarks/overview.md) 设计样本外检验。
 
 ## 沿着分歧继续读
@@ -46,7 +48,7 @@ python tools/rule_query.py --keyword 護城河 --limit 3
 python tools/rule_query.py --investor philip_fisher --format json
 ```
 
-需要网页时，先安装完整依赖。首次建立语义索引需要下载嵌入模型。仅浏览本页、查规则和阅读原文都不需要此步骤。
+需要网页时，先安装完整依赖。首次建立语义索引需要本地嵌入模型。仅浏览本页、查规则和阅读原文都不需要此步骤。
 
 ```sh
 python -m pip install -r requirements.txt
@@ -58,6 +60,8 @@ python -m uvicorn services.rag_service:app --host 127.0.0.1 --port 8001
 ```
 
 打开 [本地手册](http://127.0.0.1:8001/imh/) 或 [API 文档](http://127.0.0.1:8001/docs)。问题匹配使用本地索引，完整语义检索须等待向量库就绪。普通检索会优先展示匹配的中文原文或规则编号。向量库未就绪时，普通检索仍可查文字，页面会区分两种来源。匹配分数只用于找材料。
+
+**本地向量模式**　Windows 默认使用 NumPy。首次运行前请准备好指定版本的 MiniLM，向量计算和查找都在本地完成。运行 `python scripts/verify_local_research.py` 可以实测检索和风控。模型会诊单独开启，见[安装、验证与回退](docs/features/S-0011-local-retrieval/status.md)。
 
 **纯文字启动**　使用上面的服务命令前，在 PowerShell 中执行 `$env:IMH_TEXT_ONLY='1'`，或在 macOS / Linux 中执行 `export IMH_TEXT_ONLY=1`。此模式只需 PyYAML、FastAPI、Pydantic 2 与 Uvicorn。它不加载嵌入模型。依赖完整向量检索的委员会与风控接口仍会提示未就绪。
 

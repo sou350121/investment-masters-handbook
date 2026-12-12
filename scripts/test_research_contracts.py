@@ -76,7 +76,10 @@ def test_scenarios(tmp_path, monkeypatch):
         pytest.fail("scenario tests cannot mix live and historical inputs")
     monkeypatch.setattr(rs,"_auto_fill_features",no_network)
     monkeypatch.setattr(rs,"vectorstore",object())
-    monkeypatch.setattr(rs,"query_vectorstore",lambda *a,**kw:[])
+    from types import SimpleNamespace
+    sample = load_rules()[0]
+    evidence = SimpleNamespace(page_content=sample["when"], metadata=sample)
+    monkeypatch.setattr(rs,"query_vectorstore",lambda *a,**kw:[(evidence,0.1)])
     monkeypatch.setattr(rs,"AUDIT_PATH",tmp_path/"audit.jsonl")
     report = asyncio.run(rs.validate_all_scenarios())
     assert report.passed_count == report.total == 3, report
@@ -87,6 +90,9 @@ def test_scenarios(tmp_path, monkeypatch):
     stripped = tmp_path/"stripped.yaml"
     stripped.write_text(yaml.safe_dump(d),encoding="utf8")
     monkeypatch.setattr(rs,"SCENARIOS_PATH",stripped)
+    assert asyncio.run(rs.validate_all_scenarios()).failed_count == 3
+    monkeypatch.setattr(rs, "SCENARIOS_PATH", ROOT / "config/scenarios.yaml")
+    monkeypatch.setattr(rs, "query_vectorstore",lambda *a,**kw:[])
     assert asyncio.run(rs.validate_all_scenarios()).failed_count == 3
 
 
@@ -290,3 +296,110 @@ def test_hybrid_uses_live_text_and_deduplicates(monkeypatch):
     rows = asyncio.run(rs.query(req))
     assert [r.metadata["rule_id"] for r in rows] == [rid, "other"]
     assert [r.metadata["retrieval"] for r in rows] == ["text", "vector"]
+
+
+def _small_store_data():
+    import numpy as np
+    from types import SimpleNamespace
+    from tools.local_vectors import DIM
+    docs = [SimpleNamespace(page_content=text, metadata=dict(
+        source_type="rule", investor_id=owner, kind="other", rule_id=owner+":other:001"))
+        for text, owner in [("客户续约和实际回款", "philip_fisher"), ("仓位与风险", "ed_thorp")]]
+    def encode(texts):
+        return np.stack([np.eye(1, DIM, k=int(text != docs[0].page_content), dtype=np.float32)[0]
+                         for text in texts])
+    return docs, encode
+
+
+def test_exact_vector_roundtrip_and_filters(tmp_path):
+    from tools.local_vectors import LocalVectors
+    docs, encode = _small_store_data()
+    store = LocalVectors(docs, tmp_path, encode)
+    assert store.cache == "built"
+    exact = store.similarity_search_with_score(docs[0].page_content)
+    assert exact[0][1] == 0 and exact[1][1] == 1
+    loaded = LocalVectors(docs, tmp_path, encode)
+    assert loaded.cache == "loaded"
+    subset = {"$and":[{"investor_id":"ed_thorp"},{"source_type":"rule"}]}
+    assert loaded.similarity_search_with_score(docs[0].page_content, filter=subset) == [exact[1]]
+    assert loaded.similarity_search_with_score("test", filter={"kind":"entry"}) == []
+    with pytest.raises(ValueError):
+        loaded.similarity_search_with_score("test", filter={"bad":1})
+    assert loaded.research_rules("客戶續約和實際回款",1)[0][0].metadata["investor_id"]=="philip_fisher"
+    assert loaded.research_rules("客戶續約和實際回款",2)==loaded.research_rules("客户续约和实际回款",2)
+    with pytest.raises(ValueError):
+        loaded.similarity_search_with_score("test", filter={"$and":[None]})
+    docs.reverse()
+    assert LocalVectors(docs,tmp_path,encode).cache == "rebuilt"
+
+
+def test_damaged_store_repaired_only_after_query_check(tmp_path):
+    from tools.local_vectors import LocalVectors
+    docs, encode = _small_store_data()
+    LocalVectors(docs,tmp_path,encode)
+    f = next(tmp_path.glob("*.npz"))
+    f.write_bytes(b"interrupted")
+    def mismatch(texts):
+        return encode(texts) if len(texts)>1 else encode([docs[0].page_content])
+    with pytest.raises(ValueError, match="disagrees"):
+        LocalVectors(docs, tmp_path, mismatch)
+    assert f.read_bytes()==b"interrupted"
+    assert LocalVectors(docs,tmp_path,encode).cache=="rebuilt"
+    assert LocalVectors(docs,tmp_path,encode).cache=="loaded"
+    with pytest.raises(ValueError, match="duplicate"):
+        LocalVectors([docs[0],docs[0]], tmp_path, encode)
+
+
+@pytest.mark.parametrize("fault", ["nan", "zero", "dimension", "length"])
+def test_vector_integrity(fault,tmp_path):
+    from tools.local_vectors import LocalVectors
+    docs, encode = _small_store_data()
+    def bad(texts):
+        data=encode(texts)
+        if fault=="nan":
+            data[0,0]=float("nan")
+        if fault=="zero":
+            data[0]=0.
+        if fault=="dimension":
+            return data[:,1:]
+        if fault=="length":
+            return data[:1]
+        return data
+    with pytest.raises(ValueError):
+        LocalVectors(docs,tmp_path,bad)
+    assert not list(tmp_path.glob("*.npz"))
+
+
+@pytest.mark.parametrize("fault", ["cross", "missing", "unknown", "nan", "duplicate", "out_of_range", "empty"])
+def test_unsupported_committee_rejected(fault):
+    from tools.rag_core import _check_opinions
+    people=["john_bogle","philip_fisher"]
+    hits=[{"metadata":{"investor_id":p,"rule_id":p+":other:001"}} for p in people]
+    ops=[dict(expert=p,summary="recheck",citations=[i+1],confidence=.7,impact=0.) for i,p in enumerate(people)]
+    data=dict(experts=people,expert_opinions=ops,consensus="x",synthesis="y",conflicts="z")
+    _check_opinions(data,people,hits)
+    if fault=="cross": ops[1]["citations"]=[1]
+    if fault=="missing": ops[0]["citations"]=[]
+    if fault=="unknown": ops[1]["citations"]=[3]
+    if fault=="nan": ops[1]["impact"]=float("nan")
+    if fault=="duplicate": ops[1]=ops[0]
+    if fault=="out_of_range": ops[1]["confidence"]=1.1
+    if fault=="empty": data["consensus"]=" "
+    with pytest.raises(ValueError):
+        _check_opinions(data,people,hits)
+
+
+def test_deepseek_selection_and_incomplete_response(monkeypatch):
+    import json
+    from tools.llm_bridge import LLMBridge, LLMBridgeError
+    monkeypatch.setenv("LLM_PROVIDER","deepseek")
+    monkeypatch.setenv("LLM_BASE_URL","https://example.invalid")
+    for k in ("DEEPSEEK_API_KEY","LLM_API_KEY"):
+        monkeypatch.delenv(k,raising=False)
+    monkeypatch.setenv("OPENAI_API_KEY","unused")
+    b=LLMBridge()
+    assert not b.is_configured() and b._build_url()=="https://api.deepseek.com/chat/completions"
+    for reason in ["length", "content_filter", None]:
+        payload={"choices":[{"finish_reason":reason,"message":{"content":"{}"}}]}
+        with pytest.raises(LLMBridgeError):
+            b._parse_response(json.dumps(payload).encode())

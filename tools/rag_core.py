@@ -18,6 +18,8 @@ class CitationItem(BaseModel):
     rule_id: Optional[str] = None
     kind: Optional[str] = None
     title_hint: Optional[str] = None
+    source_line: Optional[int] = None
+    evidence_level: Optional[str] = None
 
 
 class ExpertOpinion(BaseModel):
@@ -276,8 +278,8 @@ def build_committee_prompt(
         + "\n\n".join(ev_lines)
         + "\n\n"
         "输出要求（nofx 风格）：\n"
-        "1) 先输出 <reasoning> ... </reasoning>（自然语言分析，可包含 markdown，但不要出现 JSON）。\n"
-        "2) 再输出 <json> ... </json>，其中必须是一个**严格 JSON 对象**（不要 markdown code fence）。\n"
+        "仅输出一个严格 JSON 对象，不加标签或代码围栏。每个候选人恰好一条意见，只引用该人自己的编号。\n"
+        "不要套用示例的人名或编号。不要假设存在题目未提供的实时数据。给出可复核的摘要和反例。\n"
         "要求：\n"
         "- 你必须输出两级结构：primary + secondary。\n"
         "- 注意：primary.target_allocation 会由服务端根据 secondary.expert_opinions.impact/confidence 与裁决引擎重新计算（Sharpe 优先、抗抖动）。你仍需输出 primary 结构，但不必为整数配比耗费大量 token。\n"
@@ -317,9 +319,12 @@ def ensemble_reasoning(
 
     from tools.rag_core import query_vectorstore  # Ensure available
     hits = query_vectorstore(vectorstore, query, k=int(top_n_rules or 20), filter_dict={"source_type": "rule"})
-    hits = rerank_hits(hits, query=query)
-
-    experts = _top_experts_from_hits(hits, top_n_docs=int(top_n_rules or 20), top_k_experts=int(top_k_experts or 3))
+    if hasattr(vectorstore, "research_rules"):
+        # Each distinct perspective gets its strongest piece of evidence first.
+        experts = list(dict.fromkeys(d.metadata["investor_id"] for d, _ in hits))[:max(1, min(top_k_experts, 5))]
+    else:
+        hits = rerank_hits(hits, query=query)
+        experts = _top_experts_from_hits(hits, top_n_docs=int(top_n_rules or 20), top_k_experts=int(top_k_experts or 3))
 
     rule_hits: List[Dict[str, Any]] = []
     for doc, score in hits:
@@ -332,6 +337,37 @@ def ensemble_reasoning(
         )
 
     return {"experts": experts, "rule_hits": rule_hits}
+
+
+def _check_opinions(secondary, experts, rule_hits):
+    import math
+    views = secondary.get("expert_opinions")
+    declared = secondary.get("experts")
+    if (not isinstance(views, list) or len(views) != len(experts)
+            or not isinstance(declared, list) or sorted(declared) != sorted(experts)):
+        raise ValueError("Committee membership mismatch")
+    seen = set()
+    for op in views:
+        owner = op.get("expert") if isinstance(op, dict) else None
+        if owner not in experts or owner in seen or not isinstance(op.get("summary"),str) or not op["summary"].strip():
+            raise ValueError("Missing, duplicate or unsupported opinion")
+        seen.add(owner)
+        refs = op.get("citations")
+        if not isinstance(refs, list) or not refs:
+            raise ValueError("Missing opinion evidence")
+        for pos in refs:
+            if type(pos) is not int or not 1 <= pos <= len(rule_hits):
+                raise ValueError("Invalid evidence position")
+            meta = rule_hits[pos-1]["metadata"]
+            if meta.get("investor_id") != owner or not meta.get("rule_id"):
+                raise ValueError("Misattributed citation")
+        for key, lower in (("impact", -1), ("confidence", 0)):
+            val = op.get(key)
+            if type(val) not in (float, int) or not math.isfinite(val) or not lower <= val <= 1:
+                raise ValueError("Invalid judgment value")
+    for key in ("consensus", "conflicts", "synthesis"):
+        if not isinstance(secondary.get(key), str) or not secondary[key].strip():
+            raise ValueError("Missing committee section")
 
 
 def run_ensemble_committee(
@@ -368,6 +404,9 @@ def run_ensemble_committee(
     rule_hits = prep.get("rule_hits") or []
     experts_personality = {eid: get_master_personality(eid) for eid in experts}
 
+    if not experts or not rule_hits:
+        raise ValueError("No supporting rule evidence")
+
     # Step 2: call LLM to synthesize structured JSON
     messages = build_committee_prompt(
         query=query,
@@ -388,6 +427,8 @@ def run_ensemble_committee(
     else:
         primary_in = {}
         secondary = parsed if isinstance(parsed, dict) else {}
+
+    _check_opinions(secondary, experts, rule_hits)
 
     # Step 2.5: hybrid adjudication (deterministic overlay)
     def _match_scenarios_local(text: str) -> List[str]:
@@ -414,8 +455,7 @@ def run_ensemble_committee(
         return "neutral"
 
     regime_id = _infer_regime_id(query)
-    secondary.setdefault("metadata", {})
-    secondary["metadata"]["regime_id_inferred"] = regime_id
+    secondary["metadata"] = {"regime_id_inferred": regime_id}
 
     opinions_in = secondary.get("expert_opinions") or []
     adjudicator_ops: List[AdjudicatorOpinion] = []
@@ -437,7 +477,7 @@ def run_ensemble_committee(
                 AdjudicatorOpinion(
                     investor_id=expert_id, 
                     impact=max(-1.0, min(1.0, float(imp or 0.0))), 
-                    confidence=max(0.0, min(1.0, float(conf or 0.6))), 
+                    confidence=max(0.0, min(1.0, float(conf if conf is not None else 0.6))),
                     reason=str(op.get("summary") or "")
                 )
             )
@@ -463,6 +503,8 @@ def run_ensemble_committee(
             "rule_id": meta.get("rule_id"),
             "kind": meta.get("kind"),
             "title_hint": meta.get("title_hint"),
+            "source_line": meta.get("source_line"),
+            "evidence_level": meta.get("evidence_level"),
         })
 
     secondary["citations"] = citations_out
@@ -474,8 +516,6 @@ def run_ensemble_committee(
         "llm_model": bridge.cfg.model,
         "experts_personality": experts_personality
     })
-    if rest:
-        secondary["metadata"]["reasoning_preview"] = rest[:2000]
 
     # Step 4: build primary allocation deterministically (Sharpe-first).
     # We still accept LLM's primary fields for interop, but the allocation is generated
@@ -698,7 +738,9 @@ BECAUSE {rule.get('because', 'N/A')}
         doc = Document(
             page_content=content,
             metadata={
-                "source": "decision_rules.generated.json",
+                "source": rule["source_file"],
+                "source_line": rule["source_line"],
+                "evidence_level": rule["evidence_level"],
                 "investor_id": rule.get("investor_id", "unknown"),
                 "rule_id": rule.get("rule_id", ""),
                 "kind": kind,
@@ -748,6 +790,8 @@ def load_vectorstore(persist_dir: str):
 def query_vectorstore(vectorstore, query: str, k: int = 5, filter_dict: dict = None):
     """查询向量存储，支持元数据过滤"""
     from tools.query_text import search_text
+    if filter_dict == {"source_type": "rule"} and hasattr(vectorstore, "research_rules"):
+        return vectorstore.research_rules(search_text(query), k)
     return vectorstore.similarity_search_with_score(
         search_text(query),
         k=k,
