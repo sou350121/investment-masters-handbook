@@ -1,0 +1,34 @@
+[Unit]
+Description=Investment Masters private research journal
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=imh
+Group=imh
+WorkingDirectory=/var/lib/imh
+UMask=0077
+Environment=IMH_PRIVATE=1 IMH_VECTOR_BACKEND=numpy IMH_STATE_DIR=/var/lib/imh
+Environment=IMH_JOURNAL=/var/lib/imh/decisions.sqlite3 IMH_ONNX_DIR=/opt/imh/model
+Environment=LLM_PROVIDER=deepseek LLM_MODEL=deepseek-flash LLM_MAX_RETRIES=1 LLM_TIMEOUT_S=85 LLM_MAX_TOKENS=3800
+Environment=OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 TOKENIZERS_PARALLELISM=false PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/imh/access.env
+EnvironmentFile=-/run/imh-provider.env
+ExecStartPre=+/etc/imh/load-provider
+ExecStart=/opt/imh/venv/bin/python -B -m uvicorn services.rag_service:app --app-dir /opt/imh/current --host 127.0.0.1 --port 8001 --no-access-log --workers 1
+ExecStartPost=+/usr/bin/unlink /run/imh-provider.env
+Restart=always
+RestartSec=15s
+TimeoutStopSec=35s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/imh
+MemoryMax=800M
+CPUQuota=80%
+Nice=8
+
+[Install]
+WantedBy=multi-user.target

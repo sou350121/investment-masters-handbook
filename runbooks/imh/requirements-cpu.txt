@@ -1,0 +1,14 @@
+# Python 3.11, CPU-only resident service
+fastapi==0.128.0
+starlette==0.50.0
+uvicorn==0.41.0
+numpy==2.2.6
+onnxruntime==1.23.2
+tokenizers==0.21.4
+langchain-core==0.3.86
+langchain-text-splitters==0.3.11
+pydantic==2.14.4
+PyYAML==6.0.4
+aiohttp==3.14.5
+beautifulsoup4==4.15.0
+httpx==0.29.0

@@ -2,7 +2,7 @@
 
 **虚构案例**　北桥的软件订单增加，客户续约和到账金额却在下降。团队原来的判断是「价格下跌带来了安全边际」。哪些事实会让团队放弃这个判断？
 
-[先读案例](research-cases.md)　·　[逐条查证](rule-audit.md)　·　[服务与验证说明](features/S-0011-local-retrieval/status.md)
+[下一步 · 让财报检验假设](filing-review.md)　·　[先读案例](research-cases.md)　·　[逐条查证](rule-audit.md)　·　[服务与验证说明](features/S-0011-local-retrieval/status.md)
 
 ## 一次实际会诊，两个可能同时成立的问题
 

@@ -1,0 +1,12 @@
+[Unit]
+Description=Read fresh financial releases hourly, catch up after downtime
+
+[Timer]
+OnActiveSec=75s
+OnCalendar=*-*-* *:17:00
+Persistent=true
+AccuracySec=30s
+Unit=imh-filings.service
+
+[Install]
+WantedBy=timers.target

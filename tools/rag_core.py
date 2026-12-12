@@ -25,6 +25,7 @@ class CitationItem(BaseModel):
 class ExpertOpinion(BaseModel):
     expert: str
     summary: str
+    falsifier: Optional[str] = None
     impact: Optional[float] = None
     confidence: Optional[float] = None
     citations: List[int] = []
@@ -66,6 +67,7 @@ class PrimaryAllocation(BaseModel):
 class TieredEnsembleResponse(BaseModel):
     primary: PrimaryAllocation
     secondary: EnsembleResponse
+    review: Optional[Dict[str, Any]] = None
 
 
 def _normalize_target_allocation(raw: Any) -> Dict[str, int]:
@@ -214,6 +216,8 @@ def build_committee_prompt(
     ev_lines = []
     for i, item in enumerate(evidence or []):
         meta = item.get("metadata") or {}
+        if meta.get("investor_id") not in experts:
+            continue
         ev_lines.append(
             f"[{i+1}] investor_id={meta.get('investor_id','?')} rule_id={meta.get('rule_id','')} kind={meta.get('kind','')} "
             f"source={meta.get('source','')}\n{item.get('content','')}"
@@ -224,7 +228,10 @@ def build_committee_prompt(
     expert_roles = []
     for e in experts:
         p = get_master_personality(e)
-        expert_roles.append(f"- {e}: personality={p} ({get_personality_description(p)})")
+        allowed = [i for i, item in enumerate(evidence, 1)
+                   if item["metadata"]["investor_id"] == e]
+        expert_roles.append(f"- {e}: personality={p} ({get_personality_description(p)})"
+                            f"。citations 只可从以下原编号选取，保留整数且不得为空 {allowed}")
 
     system = (
         "你是“大师决策委员会 (Master Reasoning Board)”的调停人（Moderator）。\n"
@@ -246,10 +253,11 @@ def build_committee_prompt(
         '    "expert_opinions": [\n'
         '      {\n'
         '        "expert": "warren_buffett",\n'
-        '        "summary": "markdown...",\n'
+        '        "summary": "判断及依据",\n'
+        '        "falsifier": "能改变此判断的具体反证和核查方法",\n'
         '        "impact": -0.25,\n'
         '        "confidence": 0.75,\n'
-        '        "citations": [1,2]\n'
+        '        "citations": [1]\n'
         "      }\n"
         "    ],\n"
         '    "consensus": "markdown...",\n'
@@ -290,6 +298,7 @@ def build_committee_prompt(
         "- secondary 是面向溯源的“二级输出”，必须包含：experts / expert_opinions / consensus / conflicts / synthesis / citations / ensemble_adjustment。\n"
         "- 所有二级结论必须引用证据编号（在 secondary.expert_opinions.citations / secondary.citations.id 中体现）。\n"
         "- secondary.consensus/conflicts/synthesis 用 markdown 字符串。\n"
+        "- 每位成员的 summary 必须说明判断及依据。另填 falsifier，写出下一次观察什么、出现何种相反结果应改判。不要用空话，也不要杜撰数值。机器跟踪项只检验指定条件。\n"
         "- secondary.expert_opinions.impact 为 -1.0 到 +1.0 的浮点数（负数=更保守/降风险；正数=更激进/加风险）。\n"
         "- secondary.expert_opinions.confidence 为 0.0 到 1.0 的浮点数。\n"
         "- secondary.ensemble_adjustment.final_multiplier_offset 为 -0.50 到 +0.50 的浮点数（表示对 risk_multiplier 的增量调整）。\n"
@@ -339,7 +348,7 @@ def ensemble_reasoning(
     return {"experts": experts, "rule_hits": rule_hits}
 
 
-def _check_opinions(secondary, experts, rule_hits):
+def _check_opinions(secondary, experts, rule_hits, require_falsifier=True):
     import math
     views = secondary.get("expert_opinions")
     declared = secondary.get("experts")
@@ -351,10 +360,18 @@ def _check_opinions(secondary, experts, rule_hits):
         owner = op.get("expert") if isinstance(op, dict) else None
         if owner not in experts or owner in seen or not isinstance(op.get("summary"),str) or not op["summary"].strip():
             raise ValueError("Missing, duplicate or unsupported opinion")
+        counter = op.get("falsifier")
+        if (require_falsifier or counter is not None) and (
+                not isinstance(counter, str) or len(counter.strip()) < 8
+                or counter.strip() == op["summary"].strip()):
+            raise ValueError("Missing independent falsification condition")
         seen.add(owner)
         refs = op.get("citations")
         if not isinstance(refs, list) or not refs:
             raise ValueError("Missing opinion evidence")
+        inline = re.findall(r"\[(\d+)\]", op["summary"] + " " + (counter or ""))
+        if any(int(pos) not in refs for pos in inline):
+            raise ValueError("Conflicting inline citation")
         for pos in refs:
             if type(pos) is not int or not 1 <= pos <= len(rule_hits):
                 raise ValueError("Invalid evidence position")
@@ -376,6 +393,7 @@ def run_ensemble_committee(
     bridge: Optional[LLMBridge] = None,
     top_n_rules: int = 20,
     top_k_experts: int = 3,
+    require_falsifier: bool = True,
 ) -> Dict[str, Any]:
     """
     Complete ensemble flow: retrieval -> LLM synthesis -> adjudication.
@@ -428,7 +446,7 @@ def run_ensemble_committee(
         primary_in = {}
         secondary = parsed if isinstance(parsed, dict) else {}
 
-    _check_opinions(secondary, experts, rule_hits)
+    _check_opinions(secondary, experts, rule_hits, require_falsifier)
 
     # Step 2.5: hybrid adjudication (deterministic overlay)
     def _match_scenarios_local(text: str) -> List[str]:

@@ -370,12 +370,12 @@ def test_vector_integrity(fault,tmp_path):
     assert not list(tmp_path.glob("*.npz"))
 
 
-@pytest.mark.parametrize("fault", ["cross", "missing", "unknown", "nan", "duplicate", "out_of_range", "empty"])
+@pytest.mark.parametrize("fault", ["cross", "missing", "unknown", "nan", "duplicate", "out_of_range", "empty", "no_counter", "same_counter", "inline_conflict"])
 def test_unsupported_committee_rejected(fault):
     from tools.rag_core import _check_opinions
     people=["john_bogle","philip_fisher"]
     hits=[{"metadata":{"investor_id":p,"rule_id":p+":other:001"}} for p in people]
-    ops=[dict(expert=p,summary="recheck",citations=[i+1],confidence=.7,impact=0.) for i,p in enumerate(people)]
+    ops=[dict(expert=p,summary="recheck",falsifier="原始账单显示回款已恢复",citations=[i+1],confidence=.7,impact=0.) for i,p in enumerate(people)]
     data=dict(experts=people,expert_opinions=ops,consensus="x",synthesis="y",conflicts="z")
     _check_opinions(data,people,hits)
     if fault=="cross": ops[1]["citations"]=[1]
@@ -385,6 +385,9 @@ def test_unsupported_committee_rejected(fault):
     if fault=="duplicate": ops[1]=ops[0]
     if fault=="out_of_range": ops[1]["confidence"]=1.1
     if fault=="empty": data["consensus"]=" "
+    if fault=="inline_conflict": ops[0]["summary"]="与来源无关的断言[2]"
+    if fault=="no_counter": del ops[0]["falsifier"]
+    if fault=="same_counter": ops[0]["falsifier"]=ops[0]["summary"]
     with pytest.raises(ValueError):
         _check_opinions(data,people,hits)
 
@@ -403,3 +406,10 @@ def test_deepseek_selection_and_incomplete_response(monkeypatch):
         payload={"choices":[{"finish_reason":reason,"message":{"content":"{}"}}]}
         with pytest.raises(LLMBridgeError):
             b._parse_response(json.dumps(payload).encode())
+
+# Keep the focused journal suite in the existing offline CI entry point.
+from scripts.test_filing_review import (  # noqa: E402,F401
+    test_append_only_and_retry, test_bad_watch, test_broken_source_never_becomes_clear,
+    test_duplicate_and_redirect, test_http_private_ledger, test_issuer_and_boundary,
+    test_no_backdating_or_proxies, test_recording_policy, test_release_table, test_source_rejects,
+)

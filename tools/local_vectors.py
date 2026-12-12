@@ -26,6 +26,12 @@ _encoder = None
 def _encode(texts):
     """Only the dedicated encoder process imports Torch. Never modify the API process."""
     global _encoder
+    if os.getenv("IMH_ONNX_DIR"):
+        if _encoder is None:
+            os.environ["TOKENIZERS_PARALLELISM"] = "false"
+            from tools.onnx_encoder import Encoder
+            _encoder = Encoder(os.environ["IMH_ONNX_DIR"])
+        return _encoder(texts)
     if _encoder is None:
         # This text model does not use vision/audio. Do not import optional native
         # media extensions from an unrelated desktop application.

@@ -114,7 +114,7 @@ def main():
             check(len(prepared["experts"])==2 and prepared["experts"][0]=="philip_fisher",
                   "Unexpected committee selection")
             print("retrieved", prepared["experts"])
-            body = dict(query=QUESTION,top_n_rules=6,top_k_experts=2)
+            body = dict(query=QUESTION,top_n_rules=6,top_k_experts=2,record=True)
             request("/api/rag/ensemble",body,expected=401)
             if args.committee:
                 check(health["committee_configured"], "Missing committee configuration")

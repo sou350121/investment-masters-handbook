@@ -1,7 +1,9 @@
 from fastapi import FastAPI, HTTPException, Header
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+import hmac
 from typing import List, Optional, Dict, Any
 import os
 import sys
@@ -21,6 +23,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
 from tools.query_text import search_text
+from tools import research_journal as journal
 from tools.text_search import lookup as text_lookup
 from tools.rag_core import (
     load_investor_documents,
@@ -40,6 +43,26 @@ from tools.reasoning_core import get_master_personality, EnsembleAdjudicator, Ex
 from services.feedback_system import FeedbackCollector, FeedbackAnalyzer
 
 app = FastAPI(title="Investment Masters RAG API")
+
+@app.middleware("http")
+async def private_instance(request, call_next):
+    # On a resident service, even alternate routes and the docs require the
+    # installation token. The local reader shell never contains personal data.
+    if os.getenv("IMH_PRIVATE") == "1" and request.url.path not in {"/review", "/review/"}:
+        expected = os.getenv("IMH_API_TOKEN", "").strip()
+        given = request.headers.get("authorization", "")
+        if not expected or not hmac.compare_digest(given.encode(), ("Bearer " + expected).encode()):
+            return JSONResponse({"detail": "Unauthorized"}, status_code=401)
+    response = await call_next(request)
+    if request.url.path.startswith(("/review", "/api/research", "/api/rag/ensemble")):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; "
+            "connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+    return response
+
 
 # 反饋系統全局實例
 _feedback_collector: Optional[FeedbackCollector] = None
@@ -82,12 +105,13 @@ def _index_version(root):
     return digest.hexdigest()[:20]
 
 
-PERSIST_DIR = str(PROJECT_ROOT / "vectorstore" / _index_version(PROJECT_ROOT))
+STATE = Path(os.getenv("IMH_STATE_DIR", str(PROJECT_ROOT)))
+PERSIST_DIR = str(STATE / "vectorstore" / _index_version(PROJECT_ROOT))
 WEB_OUT_DIR = PROJECT_ROOT / "web" / "out"
 INDEX_PATH = PROJECT_ROOT / "config" / "investor_index.yaml"
 POLICY_PATH = PROJECT_ROOT / "config" / "policy_gate.yaml"
 SCENARIOS_PATH = PROJECT_ROOT / "config" / "scenarios.yaml"
-AUDIT_DIR = PROJECT_ROOT / "logs"
+AUDIT_DIR = STATE / "logs"
 AUDIT_PATH = AUDIT_DIR / "policy_gate_audit.jsonl"
 DEFAULT_BACKTEST_RESULTS_ROOT = "results"
 
@@ -791,9 +815,32 @@ class PolicyGateResponse(BaseModel):
     audit: Dict[str, Any]
 
 class EnsembleRequest(BaseModel):
-    query: str
-    top_n_rules: int = 20
-    top_k_experts: int = 3
+    query: str = Field(max_length=12000)
+    top_n_rules: int = Field(default=20, ge=1, le=60)
+    top_k_experts: int = Field(default=3, ge=1, le=5)
+    watch: Optional[journal.Watch] = None
+    record: bool = Field(default=False, strict=True)
+
+
+@app.get("/review", include_in_schema=False)
+@app.get("/review/", include_in_schema=False)
+def review_reader():
+    return FileResponse(PROJECT_ROOT / "services/review.html", media_type="text/html")
+
+
+@app.get("/api/research")
+def case_list(offset: int = 0, authorization: Optional[str] = Header(None)):
+    scope = journal.owner(_require_bearer_token(authorization))
+    return journal.history(scope, offset=max(0, offset))
+
+
+@app.get("/api/research/{case_id}")
+def read_case(case_id: str, authorization: Optional[str] = Header(None)):
+    scope = journal.owner(_require_bearer_token(authorization))
+    result = journal.history(scope, case_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Case not found")
+    return result
 
 
 @app.post("/api/rag/ensemble", response_model=TieredEnsembleResponse)
@@ -803,6 +850,24 @@ async def rag_ensemble(req: EnsembleRequest, authorization: Optional[str] = Head
         raise HTTPException(status_code=400, detail="query is required")
     if vectorstore is None:
         raise HTTPException(status_code=503, detail="Vectorstore not ready")
+
+    # Never start persisting questions on unrelated legacy installations by
+    # surprise. Resident deployments always journal, regardless of client flags.
+    archive = bool(os.getenv("IMH_PRIVATE") == "1" or os.getenv("IMH_JOURNAL")
+                   or req.watch is not None or req.record)
+    try:
+        journal.guard(req.query, token, os.getenv("DEEPSEEK_API_KEY"))
+        watch = journal.resolve_watch(req.query, req.watch) if archive else None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail="Remove credentials or correct the issuer") from exc
+
+    try:
+        baseline = await asyncio.to_thread(journal.Sources().latest, watch.issuer) if watch else None
+        if archive:
+            with journal.connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Baseline or journal unavailable. Model not called.") from exc
 
     # Step 1: Initialize bridge with potential token override
     bridge = LLMBridge()
@@ -817,17 +882,41 @@ async def rag_ensemble(req: EnsembleRequest, authorization: Optional[str] = Head
         result = await asyncio.to_thread(
             run_ensemble_committee,
             vectorstore,
-            req.query.strip(),
+            req.query.strip() + journal.describe(watch, baseline),
             bridge,
             req.top_n_rules,
-            req.top_k_experts
+            req.top_k_experts,
+            archive,
         )
-        return TieredEnsembleResponse(**result)
+        validated = TieredEnsembleResponse(**result)
+        if not archive:
+            validated.review = {"status": "not_recorded"}
+            return validated
+        snapshot = validated.model_dump(mode="json", exclude={"review"})
+        journal.guard(snapshot, token)
+        validated.review = await asyncio.to_thread(
+            journal.record, journal.owner(token), req.query.strip(), snapshot, watch, baseline)
+        return validated
         
     except LLMBridgeError as e:
         raise HTTPException(status_code=503, detail=str(e))
     except ValueError as e:
-        raise HTTPException(status_code=502, detail="Committee response failed validation") from e
+        # Do not expose the question, model response or arbitrary exception text.
+        code = {
+            "Committee membership mismatch": "members",
+            "Missing, duplicate or unsupported opinion": "opinion",
+            "Missing independent falsification condition": "falsifier",
+            "Missing opinion evidence": "missing_refs",
+            "Invalid evidence position": "position",
+            "Misattributed citation": "ownership",
+            "Conflicting inline citation": "inline",
+            "Invalid judgment value": "bounds",
+            "Missing committee section": "section",
+            "source_mismatch": "source",
+            "source_rule_changed": "line",
+        }.get(str(e), "schema")
+        raise HTTPException(status_code=502, detail="Committee response failed validation",
+                            headers={"X-IMH-Check": code}) from e
     except Exception as e:
         raise HTTPException(status_code=503, detail="Committee service unavailable") from e
 

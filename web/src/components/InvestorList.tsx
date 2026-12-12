@@ -517,7 +517,7 @@ export default function InvestorList({
       const resp = await fetch(ensembleMode ? '/api/rag/ensemble' : '/api/rag/query', {
         method: 'POST',
         headers,
-        body: ensembleMode ? JSON.stringify({ query: q }) : JSON.stringify({ query: q, top_k: 8 }),
+        body: ensembleMode ? JSON.stringify({ query: q, record: true }) : JSON.stringify({ query: q, top_k: 8 }),
       });
       if (!resp.ok) {
         const detail = await resp.text().catch(() => '');
@@ -1312,7 +1312,7 @@ export default function InvestorList({
             severity={ensembleMode ? 'info' : 'success'}
             sx={{ mb: 2, borderRadius: 2 }}
           >
-            当前模式：{ensembleMode ? '大师深度会诊（会调用 /api/rag/ensemble）' : '普通问答（会调用 /api/rag/query）'}
+            当前模式：{ensembleMode ? '大师深度会诊（问题、依据与改判条件会保存到服务端研究簿，请勿填入隐私信息）' : '普通问答（会调用 /api/rag/query）'}
             {ensembleMode && (
               <Box sx={{ mt: 0.5, opacity: 0.9 }}>
                 <Typography variant="caption">
@@ -1608,6 +1608,11 @@ export default function InvestorList({
                                       </Typography>
                                       <Box sx={{ mt: 0.5, '& p': { m: 0 } }}>
                                         <ReactMarkdown>{op.summary || ''}</ReactMarkdown>
+                                        {op.falsifier && (
+                                          <Typography variant="body2" sx={{ mt: 1, fontWeight: 600 }}>
+                                            改判条件　{op.falsifier}
+                                          </Typography>
+                                        )}
                                       </Box>
                                     </Paper>
                                   ))}

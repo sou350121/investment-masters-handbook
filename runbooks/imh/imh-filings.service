@@ -1,0 +1,22 @@
+[Unit]
+Description=Compare official financial releases to registered research conditions
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=imh
+Group=imh
+UMask=0077
+WorkingDirectory=/var/lib/imh
+Environment=IMH_JOURNAL=/var/lib/imh/decisions.sqlite3
+ExecStart=/opt/imh/venv/bin/python -B /opt/imh/current/scripts/filing_review.py
+TimeoutStartSec=200s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/imh
+MemoryMax=260M
+CPUQuota=40%
+Nice=12

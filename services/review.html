@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>研究簿 · Investment Masters Handbook</title>
+<style>
+:root{color-scheme:light;--ink:#142e29;--muted:#566963;--paper:#f7f6ef;--line:#d6ddd4;--green:#13634c;--red:#984122}
+*{box-sizing:border-box} body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}main{max-width:1080px;margin:auto;padding:24px clamp(16px,4vw,52px) 72px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{border-bottom:1px solid var(--ink);padding-bottom:16px}header b,.label{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.105em}
+h1,h2,h3{font-family:Georgia,'Songti TC','PMingLiU',serif;line-height:1.34}h1{font-size:clamp(32px,5vw,58px);margin:30px 0 10px;letter-spacing:.02em}
+h2{font-size:24px;margin:10px 0}h3{font-size:20px;margin:18px 0 8px}p{margin:7px 0 14px;white-space:pre-line;overflow-wrap:anywhere}
+small,.muted,label{color:var(--muted);font-size:14px}button,input,select,textarea{font:inherit;border-radius:6px;padding:10px 13px;min-width:0;max-width:100%}
+input,textarea,select{border:1px solid #adbbb3;background:#fff;color:var(--ink);width:100%}textarea{resize:vertical}
+button{background:var(--green);border:1px solid var(--green);color:white;font-weight:600;cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+button.alt{background:transparent;color:var(--green)}button:hover{box-shadow:inset 0 0 0 2px #86b89b}button:focus-visible,summary:focus-visible{outline:3px solid #c68020}
+.panel,details{background:#fff;border:1px solid var(--line);border-radius:10px;margin:12px 0;padding:clamp(14px,3vw,24px)}
+#auth{display:flex;flex-wrap:wrap;align-items:end;gap:12px}#auth label{flex:1 1 270px}
+nav{justify-content:start;border-bottom:1px solid var(--line);padding:16px 0}.grid{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr;gap:12px;margin:12px 0}
+summary{cursor:pointer;overflow-wrap:anywhere;font-weight:600}summary small{font-weight:400;display:block;margin:8px 0 0 20px}
+a,.label{color:var(--green)}.warn{color:var(--red);font-weight:600}.rule{font-size:14px;border-left:3px solid #a3c6b5;padding-left:14px}
+[hidden]{display:none!important}hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+@media(max-width:650px){.grid{grid-template-columns:1fr 1fr}header b{font-size:10px}button{font-size:14px}.panel,details{border-radius:6px}}
+</style>
+<main>
+<header><b>IMH　/　RESEARCH JOURNAL</b><button class="alt" id="logout" hidden>離開研究簿</button></header>
+<h1>什麼會讓我改判？</h1>
+<p class="muted">把當時的依據留在原處。下一份財報公布後，再看哪一條假設站得住腳。</p>
+<form id="auth" class="panel"><label>服務存取碼<input id="access" required autocomplete="off" type="password" placeholder="僅在本頁暫用，請勿貼模型金鑰"></label><button>開啟研究簿</button></form>
+<section id="desk" hidden>
+<nav><button id="compose">新增會診</button><button class="alt" id="refresh">重新讀取</button><button class="alt" id="check">搜尋與風控抽查</button></nav>
+<form id="create" class="panel" hidden>
+<label>研究問題<textarea id="question" rows="3" required maxlength="12000" placeholder="例如：MSFT 的負債佔資產比能否保持在四成以下？哪些跡象值得再查？"></textarea></label>
+<div class="grid">
+<label>追蹤公司<input id="issuer" placeholder="MSFT / TW:2330" pattern="MSFT|TW:[0-9]{4}"></label>
+<label>財報指標<select id="metric"><option value="">只追蹤新報表</option><option value="liabilities_pct">總負債 ÷ 總資產 (%)</option><option value="current_ratio">流動比率 (倍)</option></select></label>
+<label>何時推翻<select id="op" disabled><option value="gt">高於</option><option value="gte">不低於</option><option value="lt">低於</option><option value="lte">不高於</option></select></label>
+<label>界線<input id="limit" inputmode="decimal" placeholder="如 40" disabled pattern="(0|[1-9][0-9]{0,4})(\.[0-9]{1,6})?"></label>
+</div>
+<p class="muted">支援微軟與臺灣上市一般業。公司留空時僅辨識明確的單一代號、微軟或台積電。無法配對的問題留作人工復核。自動比較只檢驗指定指標。</p>
+<p class="muted">問題與手冊依據會交給 DeepSeek，使用現有額度。會診紀錄保存在私人主機。請勿填入帳密、個資或持倉。</p>
+<button id="run">送出並記錄會診</button>
+</form>
+<div class="row"><h2>會診紀錄</h2><small>按建立時間排序 · 上海時間</small></div>
+<div id="list"></div><div class="row"><button id="prev" class="alt" hidden>上一頁</button><button id="next" class="alt" hidden>下一頁</button></div>
+</section>
+<p role="status" aria-live="polite" id="message"></p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+let token='', offset=0;
+const labels={watching:'已登記，等待巡檢',ok:'已巡檢',manual_review:'待人工核查',triggered:'已觸發反證條件',not_triggered:'本期未觸發',period_gap:'缺少中間季度，待查',date_review:'日期重疊，待查',revision_review:'同季資料有變，待核修訂'};
+function status(s){return labels[s] || '來源有誤，等待重試'}
+function stamp(s){return s?new Date(s).toLocaleString('zh-TW',{timeZone:'Asia/Shanghai',hour12:false}):'尚無'}
+function note(s,error=false){$('message').textContent=s;$('message').className=error?'warn':'muted'}
+function el(parent,tag,t,cls=''){const n=document.createElement(tag);n.textContent=t;n.className=cls;parent.append(n);return n}
+async function call(path,body){
+ const r=await fetch(path,{method:body?'POST':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+ if(!r.ok)throw Error(({401:'請核對服務存取碼。',422:'請核對公司、條件與問題內容。',502:'會診證據未通過核對，未入簿。',503:'資料、服務或模型暫不可用，請稍後核對紀錄。'})[r.status]||'讀取失敗，請先重新讀取紀錄。');
+ return r.json()
+}
+function source(parent,s){
+ const a=el(parent,'a',s.company+' · '+s.period+' 官方報表 ↗');a.href=s.source;a.target='_blank';a.rel='noopener noreferrer';
+ el(parent,'p','總負債 '+s.liabilities.toLocaleString()+' ／ 總資產 '+s.assets.toLocaleString()+'　·　流動資產 '+s.current_assets.toLocaleString()+' ／ 流動負債 '+s.current_liabilities.toLocaleString(),'muted')
+}
+async function expand(parent,id){
+ const c=await call('/api/research/'+id);if(!token)return;
+ const s=c.decision.secondary;parent.replaceChildren();el(parent,'hr','');el(parent,'p',c.question);
+ if(c.watch){
+  const w=c.watch;
+  const term=w.metric?({liabilities_pct:'負債佔資產比',current_ratio:'流動比率'})[w.metric]+' '+({gt:'>',gte:'≥',lt:'<',lte:'≤'})[w.op]+' '+w.threshold+(w.metric==='liabilities_pct'?'%':' 倍'):'等新報表到齊，人工核對質性判斷';
+  el(parent,'h3','登記條件 · '+term);source(parent,c.baseline);
+  if(c.at_registration)el(parent,'p','登記時的基準值　'+Number(c.at_registration.value).toFixed(4)+(w.metric==='liabilities_pct'?'%':' 倍')+(c.at_registration.verdict==='triggered'?'　當時已達反證條件':'')+'（不計為新結果）','muted');
+  el(parent,'p','最近成功檢查　'+stamp(c.poll?.last_ok),'muted');
+  if(!c.reviews.length)el(parent,'p','尚未記錄新的報表變動。');
+  for(const event of [...c.reviews].reverse()){
+   el(parent,'h3',status(event.verdict)+(event.value?' · '+Number(event.value).toFixed(4)+(w.metric==='liabilities_pct'?'%':' 倍'):''),event.verdict==='triggered'?'warn':'');
+   source(parent,event.snapshot);el(parent,'small','核對於 '+stamp(event.recorded));
+  }
+ }else el(parent,'p','本題沒有登記可核對的公司，保留人工復核。','muted');
+ el(parent,'hr','');el(parent,'h3','當時的判斷');el(parent,'p',s.synthesis);el(parent,'p','分歧　'+s.conflicts,'muted');
+ for(const op of s.expert_opinions){
+  el(parent,'h3',op.expert.replaceAll('_',' '));el(parent,'p',op.summary);el(parent,'p','改判條件　'+op.falsifier,'warn');
+  for(const ref of op.citations){
+   const r=c.evidence[String(ref)].rule;el(parent,'p',r.rule_id+' · '+r.source_file+' #L'+r.source_line+'\n'+r.when+' → '+r.then,'rule')
+  }
+ }
+ el(parent,'small','研究紀錄 '+c.id.slice(0,12)+' · '+s.metadata.llm_model+' · 僅供復核，未連接交易。')
+}
+async function reload(show){
+ const data=await call('/api/research?offset='+offset);if(!token)return;
+ $('auth').hidden=true;$('desk').hidden=false;$('logout').hidden=false;
+ $('list').replaceChildren();note('');$('prev').hidden=!offset;$('next').hidden=data.length<50;
+ if(!data.length)el($('list'),'p','這一頁尚無紀錄。','muted');
+ for(const c of data){
+  const item=el($('list'),'details','');const title=el(item,'summary',c.question);
+  const late=c.issuer && Date.now()-Date.parse(c.last_ok||c.created)>3*3600000;
+  el(title,'small',[stamp(c.created),c.issuer,status(c.status),c.last_verdict&&status(c.last_verdict),late&&'超過三小時未成功巡檢'].filter(Boolean).join('　·　'),late||c.status.startsWith('retry')||c.last_verdict==='triggered'?'warn':'');
+  const body=el(item,'div','');item.ontoggle=()=>{if(item.open)expand(body,c.id).catch(e=>note(e.message,true))};if(c.id===show)item.open=true
+ }
+}
+$('auth').onsubmit=async e=>{e.preventDefault();token=$('access').value.trim();$('access').value='';try{await reload()}catch(e){token='';note(e.message,true)}};
+$('logout').onclick=()=>{token='';location.reload()};
+$('refresh').onclick=()=>reload().catch(e=>note(e.message,true));
+$('compose').onclick=()=>{$('create').hidden=!$('create').hidden};
+$('metric').onchange=()=>{const active=!!$('metric').value;$('op').disabled=$('limit').disabled=!active;$('issuer').required=$('limit').required=active};
+$('prev').onclick=()=>{offset=Math.max(0,offset-50);$('refresh').click()};$('next').onclick=()=>{offset+=50;$('refresh').click()};
+$('create').onsubmit=async e=>{
+ e.preventDefault();const payload={record:true,query:$('question').value.trim(),top_n_rules:8,top_k_experts:2};
+ if($('issuer').value)payload.watch={issuer:$('issuer').value.trim()};
+ if($('metric').value)Object.assign(payload.watch,{metric:$('metric').value,op:$('op').value,threshold:$('limit').value});
+ $('run').disabled=true;$('run').textContent='會診中…';
+ try{const d=await call('/api/rag/ensemble',payload);$('create').reset();$('metric').onchange();$('create').hidden=true;offset=0;await reload(d.review.id)}
+ catch(e){note(e.message,true)}finally{$('run').disabled=false;$('run').textContent='送出並記錄會診'}
+};
+$('check').onclick=async()=>{
+ try{const h=await call('/health'), q=await call('/api/rag/query',{query:'凱利比例',top_k:5}),r=await call('/api/policy/validate_all',{});
+ if(!h.vectorstore_ready||q[0]?.metadata.investor_id!=='ed_thorp'||!q.some(x=>x.metadata.retrieval==='vector')||!r.total||r.total!==r.passed_count)throw Error('抽查未通過，請檢查服務。');
+ note(h.vectorstore_doc_count+' 個向量可用，凱利比例命中索普。風控情境通過 '+r.passed_count+' / '+r.total+'。')}
+ catch(e){note(e.message,true)}
+};
+</script>
+</html>
