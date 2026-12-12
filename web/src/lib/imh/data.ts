@@ -80,6 +80,7 @@ export interface RagResponseItem {
   metadata: {
     investor_id: string;
     source: string;
+    retrieval?: 'text' | 'vector';
     rule_id?: string;
     kind?: string;
     title_hint?: string;

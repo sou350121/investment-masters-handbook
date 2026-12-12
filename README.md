@@ -57,7 +57,9 @@ cd ..
 python -m uvicorn services.rag_service:app --host 127.0.0.1 --port 8001
 ```
 
-打开 [本地手册](http://127.0.0.1:8001/imh/) 或 [API 文档](http://127.0.0.1:8001/docs)。问题匹配使用本地索引，完整语义检索须等待向量库就绪。遇到没有匹配的人选时，请补充具体研究问题。
+打开 [本地手册](http://127.0.0.1:8001/imh/) 或 [API 文档](http://127.0.0.1:8001/docs)。问题匹配使用本地索引，完整语义检索须等待向量库就绪。普通检索会优先展示匹配的中文原文或规则编号。向量库未就绪时，普通检索仍可查文字，页面会区分两种来源。匹配分数只用于找材料。
+
+**纯文字启动**　使用上面的服务命令前，在 PowerShell 中执行 `$env:IMH_TEXT_ONLY='1'`，或在 macOS / Linux 中执行 `export IMH_TEXT_ONLY=1`。此模式只需 PyYAML、FastAPI、Pydantic 2 与 Uvicorn。它不加载嵌入模型。依赖完整向量检索的委员会与风控接口仍会提示未就绪。
 
 </details>
 

@@ -1696,7 +1696,7 @@ export default function InvestorList({
                       sx={{ fontWeight: 800, fontSize: 10 }}
                     />
                     <Typography variant="caption" color="text.secondary">
-                      相似度: {(r.similarity_estimate * 100).toFixed(0)}%
+                      {r.metadata.retrieval === 'text' ? '文字匹配' : '向量相似度'} {(r.similarity_estimate * 100).toFixed(0)}%
                     </Typography>
                     <Box sx={{ flex: 1 }} />
                     <Button 

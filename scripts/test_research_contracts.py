@@ -252,3 +252,41 @@ def test_investor_blend_retrieves_actual_position_terms():
     from examples._research_fixture import compare
     results = compare(InvestorBlendStrategy)
     assert len(results) == 1
+
+
+def test_text_only_service(monkeypatch):
+    monkeypatch.setenv("IMH_TEXT_ONLY","1")
+    monkeypatch.setattr(rs,"VECTORSTORE_STATUS", dict(rs.VECTORSTORE_STATUS))
+    monkeypatch.setattr(rs,"vectorstore",None)
+    with TestClient(rs.app) as client:
+        health = client.get("/api/health").json()
+        assert health["search_mode"] == "text" and not health["vectorstore_ready"]
+        for query, person in [("客戶續約與實際回款","philip_fisher"),
+                              ("指数基金费率与换手成本","john_bogle"),("凯利比例","ed_thorp")]:
+            hit = client.post("/api/rag/query",json={"query":query,"top_k":1}).json()[0]
+            assert hit["metadata"]["investor_id"] == person
+            assert hit["metadata"]["retrieval"] == "text"
+        assert not client.post("/query",json={"query":"火星降水觀測"}).json()
+        assert client.post("/query",json={"query":"  "}).status_code == 422
+        assert client.post("/query",json={"query":"现金","top_k":0}).status_code == 422
+        assert client.post("/api/policy/gate",json={"text":"risk"}).status_code == 503
+        args = dict(query="凯利比例",source_type="rule",investor_id="ed_thorp",kind="other")
+        rows = client.post("/query",json=args).json()
+        assert rows[0]["metadata"]["rule_id"] == "ed_thorp:other:001"
+        assert all(r["metadata"]["kind"]=="other" for r in rows)
+        assert client.post("/query",json={**args,"investor_id":"philip_fisher"}).json() == []
+
+
+def test_hybrid_uses_live_text_and_deduplicates(monkeypatch):
+    from types import SimpleNamespace
+    rid = "ed_thorp:other:001"
+    class Store:
+        def similarity_search_with_score(self, query, k, filter):
+            return [(SimpleNamespace(page_content=rule,
+                        metadata={"investor_id":owner,"rule_id":rule,"source_type":"rule"}), .1)
+                        for rule,owner in [(rid,"ed_thorp"),("other","ed_thorp"),("excluded","wrong")]]
+    monkeypatch.setattr(rs,"vectorstore",Store())
+    req = rs.QueryRequest(query=rid,investor_id="ed_thorp",source_type="rule",top_k=3)
+    rows = asyncio.run(rs.query(req))
+    assert [r.metadata["rule_id"] for r in rows] == [rid, "other"]
+    assert [r.metadata["retrieval"] for r in rows] == ["text", "vector"]

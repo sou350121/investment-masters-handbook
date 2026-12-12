@@ -21,6 +21,7 @@ PROJECT_ROOT = Path(__file__).parent.parent
 sys.path.append(str(PROJECT_ROOT))
 
 from tools.query_text import search_text
+from tools.text_search import lookup as text_lookup
 from tools.rag_core import (
     load_investor_documents,
     split_investor_documents,
@@ -832,6 +833,10 @@ async def rag_ensemble(req: EnsembleRequest, authorization: Optional[str] = Head
 @app.on_event("startup")
 async def startup_event():
     global vectorstore, vectorstore_init_task
+    if os.getenv("IMH_TEXT_ONLY") == "1":
+        vectorstore = None
+        VECTORSTORE_STATUS["state"] = "disabled"
+        return
     # IMPORTANT: do not block app startup on vectorstore init.
     # We start the server quickly (so the web UI is visible), then init vectorstore in background.
     print(f"正在初始化 RAG 服务（后台加载向量库），持久化目录: {PERSIST_DIR}")
@@ -911,6 +916,7 @@ async def health():
     doc_count = _get_vectorstore_doc_count(vectorstore)
     return {
         "status": "ok",
+        "search_mode": "hybrid" if vectorstore is not None else "text",
         "vectorstore_ready": vectorstore is not None,
         "vectorstore_doc_count": doc_count,
         "vectorstore_status": VECTORSTORE_STATUS,
@@ -1076,10 +1082,17 @@ async def route(req: RouteRequest):
 
 @app.post("/query", response_model=List[QueryResponse])
 async def query(req: QueryRequest):
+    if not req.query.strip() or req.top_k < 1:
+        raise HTTPException(status_code=422, detail="A query and positive top_k are required")
+    wanted = {key: val for key, val in (("investor_id", req.investor_id),
+              ("source_type", req.source_type), ("kind", req.kind)) if val}
+    text_matches = await asyncio.to_thread(text_lookup, PROJECT_ROOT, req.query, wanted, req.top_k)
+    lexical = [QueryResponse(content=content, metadata=meta, similarity_estimate=round(score, 4))
+               for score, content, meta in text_matches]
     if vectorstore is None:
-        raise HTTPException(status_code=503, detail="Vectorstore not ready")
+        return lexical
 
-    # 构建过滤器 (Chroma 语法)
+    # Keep both engines constrained to exactly the same subset.
     filters = []
     if req.investor_id:
         filters.append({"investor_id": req.investor_id})
@@ -1095,15 +1108,28 @@ async def query(req: QueryRequest):
         filter_dict = {"$and": filters}
 
     try:
-        results = query_vectorstore(vectorstore, req.query, k=req.top_k, filter_dict=filter_dict)
-        
-        responses = []
+        results = await asyncio.to_thread(query_vectorstore, vectorstore, req.query,
+                                          k=req.top_k, filter_dict=filter_dict)
+        # Distances and lexical scores are not probabilities and cannot be averaged.
+        # Reserve the first result for a direct Chinese text or exact ID match.
+        reserve = lexical and (re.search(r"[\u4e00-\u9fff]", req.query)
+                               or lexical[0].similarity_estimate == 1)
+        candidates = lexical[:1] if reserve else []
         for doc, score in results:
-            responses.append(QueryResponse(
-                content=doc.page_content,
-                metadata=doc.metadata,
-                similarity_estimate=round(1 - score, 4)
-            ))
+            if any(doc.metadata.get(k) != v for k, v in wanted.items()):
+                continue
+            candidates.append(QueryResponse(content=doc.page_content,
+                metadata={**doc.metadata, "retrieval": "vector"},
+                similarity_estimate=round(1 - score, 4)))
+        responses = []
+        seen = set()
+        for row in candidates + lexical:
+            key = row.metadata.get("rule_id") or (row.metadata.get("investor_id"), row.content.strip())
+            if key not in seen:
+                seen.add(key)
+                responses.append(row)
+            if len(responses) == req.top_k:
+                break
         return responses
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
